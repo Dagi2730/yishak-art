@@ -8,14 +8,16 @@
     <!-- Sidebar Menu -->
     <div v-if="menuOpen" class="sidebar">
       <div class="close" @click="toggleMenu">✖</div>
-      <div class="sidebar-header">Yishak Art Gallery</div>
+      <div class="sidebar-header"> <div>
+      <img src="/images/logo.png" alt="Logo" class="logo-img" />
+    </div></div>
       <ul class="sidebar-menu">
-        <li><router-link to="/">Home</router-link></li>
-        <li><router-link to="/prints-for-fans">Prints For Fans</router-link></li>
-        <li><router-link to="/limited-editions">Limited Editions</router-link></li>
-        <li><router-link to="/originals">Originals</router-link></li>
-        <li><router-link to="/about">About</router-link></li>
-        <li><router-link to="/contact">Contact</router-link></li>
+        <li><Link href="/">Home</Link></li>
+        <li><Link href="/prints-for-fans">Prints For Fans</Link></li>
+        <li><Link href="/limited-editions">Limited Editions</Link></li>
+        <li><Link href="/originals">Originals</Link></li>
+        <li><Link href="/about">About</Link></li>
+        <li><Link href="/contact">Contact</Link></li>
       </ul>
       <div class="sidebar-footer">
         <button>Log In</button>
@@ -24,9 +26,10 @@
 
     <!-- Main Content -->
     <main class="main-content">
-      <h2 class="headline artistic-brand">
-        Yishak Art Gallery
-      </h2>
+    <!-- Logo -->
+    <div>
+      <img src="/images/logo.png" alt="Logo" class="logo-img" />
+    </div>
 
       <div class="datetime">
         <p>{{ date }}</p>
@@ -35,12 +38,12 @@
       </div>
 
       <ul class="section-links">
-        <li><router-link to="/">Home</router-link></li>
-        <li><router-link to="/prints-for-fans">Prints For Fans</router-link></li>
-        <li><router-link to="/limited-editions">Limited Editions</router-link></li>
-        <li><router-link to="/originals">Originals</router-link></li>
-        <li><router-link to="/about">About</router-link></li>
-        <li><router-link to="/contact">Contact</router-link></li>
+        <li><Link href="/">Home</Link></li>
+        <li><Link href="/prints-for-fans">Prints For Fans</Link></li>
+        <li><Link href="/limited-editions">Limited Editions</Link></li>
+        <li><Link href="/originals">Originals</Link></li>
+        <li><Link href="/about">About</Link></li>
+        <li><Link href="/contact">Contact</Link></li>
       </ul>
 
       <div class="social-icons">
@@ -65,12 +68,12 @@
         <div class="footer-col">
           <h4>Explore</h4>
           <ul>
-            <li><router-link to="/">Home</router-link></li>
-            <li><router-link to="/prints-for-fans">Prints For Fans</router-link></li>
-            <li><router-link to="/limited-editions">Limited Editions</router-link></li>
-            <li><router-link to="/originals">Originals</router-link></li>
-            <li><router-link to="/about">About</router-link></li>
-            <li><router-link to="/contact">Contact</router-link></li>
+            <li><Link href="/">Home</Link></li>
+            <li><Link href="/prints-for-fans">Prints For Fans</Link></li>
+            <li><Link href="/limited-editions">Limited Editions</Link></li>
+            <li><Link href="/originals">Originals</Link></li>
+            <li><Link href="/about">About</Link></li>
+            <li><Link href="/contact">Contact</Link></li>
           </ul>
         </div>
 
@@ -96,12 +99,17 @@
 </template>
 
 <script>
+import { Link } from '@inertiajs/inertia-vue3'
+
 export default {
+  components: {
+    Link,
+  },
   data() {
     return {
       menuOpen: false,
       date: '',
-      time: ''
+      time: '',
     }
   },
   mounted() {
@@ -117,11 +125,11 @@ export default {
       this.date = now.toLocaleDateString('en-US', {
         year: 'numeric',
         month: 'long',
-        day: 'numeric'
+        day: 'numeric',
       })
       this.time = now.toLocaleTimeString()
-    }
-  }
+    },
+  },
 }
 </script>
 
@@ -210,8 +218,10 @@ export default {
 .sidebar-footer button:hover {
   background-color: #555;
 }
-.main-content {
-  margin-top: 2rem;
+.logo-img {
+  display: block;
+  margin: 0rem auto;
+  max-width: 150px;
 }
 .headline {
   font-size: 2.2rem;
