@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import AppContent from '@/components/AppContent.vue';
-import AppHeader from '@/components/AppHeader.vue';
-import AppShell from '@/components/AppShell.vue';
+import AppContent from '@/components/deleted/AppContent.vue';
+import AppHeader from '@/components/deleted/AppHeader.vue';
+import AppShell from '@/components/deleted/AppShell.vue';
 import type { BreadcrumbItemType } from '@/types';
 
 interface Props {

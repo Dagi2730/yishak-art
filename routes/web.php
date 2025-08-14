@@ -3,29 +3,21 @@
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::get('/', function () {
-    return Inertia::render('Home');
-})->name('home');
+// Public Pages
+Route::get('/', fn () => Inertia::render('Home'))->name('home');
+Route::get('/prints-for-fans', fn () => Inertia::render('PrintsForFans'))->name('prints.for.fans');
+Route::get('/limited-editions', fn () => Inertia::render('LimitedEditions'))->name('limited.editions');
+Route::get('/originals', fn () => Inertia::render('Originals'))->name('originals');
+Route::get('/about', fn () => Inertia::render('About'))->name('about');
+Route::get('/contact', fn () => Inertia::render('Contact'))->name('contact');
 
-Route::get('/prints-for-fans', function () {
-    return Inertia::render('PrintsForFans');
-})->name('prints.for.fans');
+// Admin Pages
+Route::get('/admin/dashboard', fn () => Inertia::render('Admin/Dashboard'))->name('admin.dashboard');
+Route::get('/admin/manage-edit-artworks', fn () => Inertia::render('Admin/ManageEditArtworks'))->name('admin.manage.edit.artworks');
+Route::get('/admin/add-artwork', fn () => Inertia::render('Admin/AddArtwork'))->name('admin.add.artwork');
+Route::get('/admin/orders', fn () => Inertia::render('Admin/Orders'))->name('admin.orders');
+Route::get('/admin/manage-contacts', fn () => Inertia::render('Admin/ManageContacts'))->name('admin.manage.contacts');
+Route::get('/admin/users', fn () => Inertia::render('Admin/Users'))->name('admin.users');
 
-Route::get('/limited-editions', function () {
-    return Inertia::render('LimitedEditions');
-})->name('limited.editions');
-
-Route::get('/originals', function () {
-    return Inertia::render('Originals');
-})->name('originals');
-
-Route::get('/about', function () {
-    return Inertia::render('About');
-})->name('about');
-
-Route::get('/contact', function () {
-    return Inertia::render('Contact');
-})->name('contact');
-
-require __DIR__.'/settings.php';
-require __DIR__.'/auth.php';
+require __DIR__ . '/settings.php';
+require __DIR__ . '/auth.php';

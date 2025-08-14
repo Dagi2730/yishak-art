@@ -1,116 +1,206 @@
 <template>
-  <div class="limited-editions-container">
+  <div class="prints-for-fans layout">
+    <!-- Header -->
+    <header class="header">
+      <div class="hamburger" v-if="!menuOpen" @click="toggleMenu">☰</div>
+    </header>
+
     <!-- Sidebar Menu -->
     <div v-if="menuOpen" class="sidebar">
-      <div class="close" @click="toggleMenu" style="color: black;">✖</div>
-      <div class="sidebar-header"> <div>
-      <img src="/images/logo.png" alt="Logo" class="logo-img" />
-    </div></div>
+      <div class="close" @click="toggleMenu" style="color: black;">x</div>
+      <div>
+        <img src="/images/logo.png" alt="Logo" class="logo-img" />
+      </div>
       <ul class="sidebar-menu">
         <li><Link href="/">Home</Link></li>
         <li><Link href="/prints-for-fans">Prints For Fans</Link></li>
         <li><Link href="/limited-editions">Limited Editions</Link></li>
         <li><Link href="/originals">Originals</Link></li>
-        <li><Link href="/about">About</Link></li>
         <li><Link href="/contact">Contact</Link></li>
       </ul>
-      <div class="sidebar-footer">
-        <button>Log In</button>
-      </div>
+      
     </div>
-
-    <!-- Hamburger icon to open sidebar -->
-    <header class="header">
-      <div class="hamburger" @click="toggleMenu">☰</div>
-    </header>
 
     <!-- Main Content -->
-    <section class="container my-5 main-content">
-      <div class="text-center mb-4">
-            <!-- Logo -->
-    <div>
-      <img src="/images/logo.png" alt="Logo" class="logo-img" />
-    </div>
-        <p class="lead">Limited number and high quality prints of selected works.</p>
+    <div :class="['main-content', { shifted: isSidebarOpen && isDesktop }]">
+      <!-- Logo -->
+      <div>
+        <img src="/images/logo.png" alt="Logo" class="logo-img" />
       </div>
 
-      <div class="row artworks">
-        <div
-          class="col-sm-6 col-md-4 col-lg-3 mb-4"
-          v-for="(art, index) in artworks"
-          :key="index"
-          @click="openModal(index)"
-          style="cursor: pointer;"
-        >
-          <div class="card h-100 shadow-sm">
-            <img
-              :src="art.image"
-              :alt="art.title"
-              class="card-img-top"
-            >
-            <div class="card-body">
-              <h5 class="card-title">{{ art.title }}</h5>
-              <p class="card-text text-muted">By Artist {{ index + 1 }}</p>
-              <p class="price-range">
-                Price: Br{{ art.priceRange.min.toLocaleString() }} - Br{{ art.priceRange.max.toLocaleString() }} ETB
-              </p>
-            </div>
+      <!-- Date and Time -->
+      <div class="datetime">
+        <p>{{ date }}<span>  |  </span>{{ time }}</p>
+      </div>
+
+      <!-- Search/Filter Bar -->
+      <div class="search-filter-bar">
+        <div class="search-container" :class="{ active: showSearch }">
+          <i class="fas fa-search" @click="toggleSearch"></i>
+          <input
+            v-if="showSearch"
+            v-model="searchQuery"
+            @input="applySearch"
+            placeholder="Search artworks..."
+            class="search-input"
+            ref="searchInput"
+          />
+        </div>
+        <div class="filter-container">
+          <i class="fas fa-filter" @click="toggleFilter"></i>
+          <div v-if="showFilter" class="filter-dropdown">
+            <select class="form-select" v-model="selectedFilter">
+              <option value="">All</option>
+              <option value="available">Available</option>
+              <option value="sold">Sold</option>
+              <option value="low">Price: Low to High</option>
+              <option value="high">Price: High to Low</option>
+            </select>
+            <button class="clear-filters" @click="clearFilters">Clear Filters</button>
           </div>
         </div>
       </div>
-    </section>
 
-    <!-- Modal for artwork details -->
-    <div v-if="modalOpen" class="modal-overlay" @click.self="closeModal">
-      <div class="modal-content">
-        <button class="modal-close" @click="closeModal" aria-label="Close modal">✖</button>
+      <div class="content-container">
+        <div class="headline">
+          Limited number & high quality price of selected works
+        </div>
 
-        <div class="modal-body">
-          <img :src="selectedArt.image" :alt="selectedArt.title" class="modal-art-image" />
-          <h2>{{ selectedArt.title }}</h2>
-
-          <!-- Size selector -->
-          <div class="size-selector">
-            <label>Select Size:</label>
-            <div class="sizes">
-              <button
-                v-for="size in sizes"
-                :key="size.name"
-                :class="{ selected: selectedSize.name === size.name }"
-                @click="selectSize(size)"
-              >
-                {{ size.name }}
-              </button>
-            </div>
-          </div>
-
-          <!-- Quantity and pricing -->
-          <div class="quantity-pricing">
-            <label>Quantity:</label>
-            <div class="quantity-controls">
-              <button @click="decreaseQuantity">−</button>
-              <span>{{ quantity }}</span>
-              <button @click="increaseQuantity">+</button>
-            </div>
-            <p class="price">
-              Total Price:
-              <strong>Br{{ formattedPrice }} ETB</strong>
+        <div class="artworks">
+          <!-- Artwork cards -->
+          <div
+            class="art-card"
+            v-for="(art, index) in filteredArtworks"
+            :key="index"
+            @click="openModal(index)"
+          >
+            <img :src="art.image" :alt="art.title" />
+            <h3>{{ art.title }}</h3>
+            <p>
+              Price: Br{{ art.priceRange.min.toLocaleString() }} - Br{{ art.priceRange.max.toLocaleString() }}
+              ETB
             </p>
           </div>
+        </div>
+      </div>
 
-          <!-- Purchase options -->
-          <div class="purchase-options">
-            <button class="btn add-cart" @click="addToCart">🛒 Add to Cart</button>
-            <button class="btn apple-pay">🍏 Buy with Apple Pay</button>
-            <button class="btn more-payments">More Payment Options</button>
-          </div>
+      <!-- Modal for artwork details -->
+      <div v-if="modalOpen" class="modal-overlay" @click.self="closeModal">
+        <div class="modal-content">
+          <button class="modal-close" @click="closeModal" aria-label="Close modal">✖</button>
 
-          <!-- Related artworks placeholder -->
-          <div class="related-artworks">
-            <h3>Other Artworks in this Collection</h3>
-            <p>Coming soon...</p>
+          <div class="modal-body">
+            <img :src="selectedArt.image" :alt="selectedArt.title" class="modal-art-image" />
+            <h2>{{ selectedArt.title }}</h2>
+
+            <!-- Size selector -->
+            <div class="size-selector">
+              <label>Select Size:</label>
+              <div class="sizes">
+                <button
+                  v-for="size in sizes"
+                  :key="size.name"
+                  :class="{ selected: selectedSize.name === size.name }"
+                  @click="selectSize(size)"
+                >
+                  {{ size.name }}
+                </button>
+              </div>
+            </div>
+
+            <!-- Quantity and pricing -->
+            <div class="quantity-pricing">
+              <label>Quantity:</label>
+              <div class="quantity-controls">
+                <button @click="decreaseQuantity">−</button>
+                <span>{{ quantity }}</span>
+                <button @click="increaseQuantity">+</button>
+              </div>
+              <p class="price">
+                Total Price:
+                <strong>Br{{ formattedPrice }} ETB</strong>
+              </p>
+            </div>
+
+            <!-- Purchase options -->
+            <div class="purchase-options">
+              <button class="btn add-cart" @click="addToCart">🛒 Add to Cart</button>
+              <button class="btn apple-pay">🍏 Buy with Apple Pay</button>
+              <button class="btn more-payments">More Payment Options</button>
+            </div>
+
+            <!-- Related artworks placeholder -->
+            <div class="related-artworks">
+              <h3>Other Artworks in this Collection</h3>
+              <p>Coming soon...</p>
+            </div>
           </div>
         </div>
+      </div>
+
+      <!-- FAQ Modal -->
+    <div v-if="showFAQ" class="faq-modal-backdrop" @click.self="toggleFAQ">
+      <div class="faq-card">
+        <h3>Frequently Asked Questions</h3>
+        
+        
+        <!-- Functional Search Bar -->
+        <div class="search-container2">
+          <div class="search-bar2">
+            <i class="bi bi-search search-icon"></i>
+            <input
+              type="text"
+              class="search-input"
+              placeholder="Search artworks..."
+              v-model="faqSearchQuery"
+              @input="filterFAQs"
+            />
+          </div>
+        </div>
+
+        <!-- Display filtered FAQs or all FAQs if no search -->
+        <div v-if="filteredFAQs.length > 0">
+          <div v-for="(faq, index) in filteredFAQs" :key="index" class="faq-item">
+            <strong>{{ faq.question }}</strong>
+            <p>{{ faq.answer }}</p>
+          </div>
+        </div>
+        <div v-else-if="faqSearchQuery">
+          <p class="no-results">No matching FAQs found.</p>
+        </div>
+        <div v-else>
+          <div class="faq-item">
+            <strong>Can I contact you directly about the artwork I want?</strong>
+            <p>Yes, you can directly contact me through one of the contact addresses listed below in the website.</p>
+          </div>
+
+          <div class="faq-item">
+            <strong>Do you ship your works globally?</strong>
+            <p>Yes I do, via DHL or other options. And depending on your location you will cover the shipping cost.</p>
+          </div>
+
+          <div class="faq-item">
+            <strong>How am I able to receive the artwork/print after I make the payment?</strong>
+            <p>After you finish the payment process we will ask you to give us your contact information, & we will let you know that through the address you gave us.</p>
+          </div>
+
+          <div class="faq-item">
+            <strong>What are the dispatch policies?</strong>
+            <p>Items up to 42cm on the long edge (A3 size) are sent flat in an envelope, while anything larger is shipped/sent rolled in a tube. This policy helps ensure that items are shipped in the most appropriate and safe manner based on their size and destination.</p>
+          </div>
+
+          <div class="faq-item">
+            <strong>Are the prints archival?</strong>
+            <p>My fine art prints are designed to last, and are only printed on archival fine art papers using processes that maintain the details of my work. The print holds the highest details that are contained in the image. So you will not be disappointed.</p>
+          </div>
+
+          <div class="faq-item">
+            <strong>What is the policy on returns?</strong>
+            <p>We cannot accept returns. However if your artwork/print is damaged in transit, or in the very unlikely event that it arrives with a defect, we will replace it.</p>
+          </div>
+        </div>
+
+        <button class="btn btn-secondary mt-3" @click="toggleFAQ">Close</button>
       </div>
     </div>
 
@@ -119,8 +209,12 @@
       <div class="footer-columns">
         <div class="footer-col">
           <h4>Yishak Art Gallery</h4>
-          <p>Addis Ababa, Ethiopia</p>
+          <p><i class="fas fa-map-marker-alt"></i> Addis Ababa, Ethiopia</p>
           <p>Artist & Creative Studio</p>
+          <!-- FAQ Icon -->
+          <div class="faq-icon" @click="toggleFAQ" title="FAQs">
+            <i class="bi bi-question-circle"></i>
+          </div>
         </div>
 
         <div class="footer-col">
@@ -130,14 +224,14 @@
             <li><Link href="/prints-for-fans">Prints For Fans</Link></li>
             <li><Link href="/limited-editions">Limited Editions</Link></li>
             <li><Link href="/originals">Originals</Link></li>
-            <li><Link href="/about">About</Link></li>
             <li><Link href="/contact">Contact</Link></li>
           </ul>
         </div>
 
         <div class="footer-col">
           <h4>Contact</h4>
-          <p>Email: contact@yishakart.com</p>
+          <p><i class="fas fa-envelope"></i> contact@yishakart.com</p>
+          <p><i class="fas fa-phone-alt"></i> +251 911 123 456</p>
           <div class="social-icons">
             <a href="https://instagram.com/yishak_art" target="_blank" aria-label="Instagram">
               <i class="fab fa-instagram"></i>
@@ -153,66 +247,123 @@
         <p>©2025 Omishtu-Joy | All rights reserved</p>
       </div>
     </footer>
+    </div>
   </div>
 </template>
 
 <script>
 import { Link } from '@inertiajs/inertia-vue3'
-
+import { ref, computed } from 'vue'
 export default {
-  name: 'LimitedEditions',
-  components: { Link },
+  components: {
+    Link,
+  },
   data() {
     return {
       menuOpen: false,
       modalOpen: false,
+      showFAQ: false,
       selectedIndex: null,
       quantity: 1,
+      date: '',
+      time: '',
+
+      // Search & filter controls
+      showSearch: false,
+      showFilter: false,
+      searchQuery: '',
+      selectedFilter: '',
+
+      // Sizes and selected size
       sizes: [
         { name: 'S', priceMultiplier: 0.4 },
         { name: 'M', priceMultiplier: 0.7 },
         { name: 'L', priceMultiplier: 1 },
       ],
-      selectedSize: { name: 'L', priceMultiplier: 1 }, // default large
+      selectedSize: { name: 'L', priceMultiplier: 1 },
+
+      // Artworks data
       artworks: [
         {
-          title: 'Artwork 1',
-          image: 'https://via.placeholder.com/300x200?text=Artwork+1',
+          title: 'Artwork Title 1',
+          image: '/images/art1.jpg',
+          basePrice: 134384,
+          priceRange: { min: 50000, max: 134384 },
+          description: '',
+          status: 'available',
+          price: 134384,
+        },
+        {
+          title: 'Artwork Title 2',
+          image: '/images/art2.jpg',
+          basePrice: 134384,
+          priceRange: { min: 50000, max: 134384 },
+          description: '',
+          status: 'sold',
+          price: 134384,
+        },
+        {
+          title: 'Fan Spirit',
+          description: 'Abstract vibe of loyal fans.',
+          price: 100,
+          status: 'available',
+          image: '/images/art3.jpg',
+          basePrice: 100,
+          priceRange: { min: 50, max: 100 },
+        },
+        {
+          title: 'Artwork Title 4',
+          status: 'available',
+          image: '/images/art4.jpg',
           basePrice: 134384,
           priceRange: { min: 50000, max: 134384 },
         },
         {
-          title: 'Artwork 2',
-          image: 'https://via.placeholder.com/300x200?text=Artwork+2',
+          title: 'Artwork Title 5',
+          status: 'available',
+          image: '/images/art5.jpg',
           basePrice: 134384,
           priceRange: { min: 50000, max: 134384 },
         },
         {
-          title: 'Artwork 3',
-          image: 'https://via.placeholder.com/300x200?text=Artwork+3',
-          basePrice: 134384,
-          priceRange: { min: 50000, max: 134384 },
-        },
-        {
-          title: 'Artwork 4',
-          image: 'https://via.placeholder.com/300x200?text=Artwork+4',
-          basePrice: 134384,
-          priceRange: { min: 50000, max: 134384 },
-        },
-        {
-          title: 'Artwork 5',
-          image: 'https://via.placeholder.com/300x200?text=Artwork+5',
-          basePrice: 134384,
-          priceRange: { min: 50000, max: 134384 },
-        },
-        {
-          title: 'Artwork 6',
-          image: 'https://via.placeholder.com/300x200?text=Artwork+6',
+          title: 'Artwork Title 6',
+          status: 'sold',
+          image: '/images/art6.jpg',
           basePrice: 134384,
           priceRange: { min: 50000, max: 134384 },
         },
       ],
-    }
+      
+      faqs: [
+        {
+          question: 'Can I contact you directly about the artwork I want?',
+          answer: 'Yes, you can directly contact me through one of the contact addresses listed below in the website.'
+        },
+        {
+          question: 'Do you ship your works globally?',
+          answer: 'Yes I do, via DHL or other options. And depending on your location you will cover the shipping cost.'
+        },
+        {
+          question: 'How am I able to receive the artwork/print after I make the payment?',
+          answer: 'After you finish the payment process we will ask you to give us your contact information, & we will let you know that through the address you gave us.'
+        },
+        {
+          question: 'What are the dispatch policies?',
+          answer: 'Items up to 42cm on the long edge (A3 size) are sent flat in an envelope, while anything larger is shipped/sent rolled in a tube. This policy helps ensure that items are shipped in the most appropriate and safe manner based on their size and destination.'
+        },
+        {
+          question: 'Are the prints archival?',
+          answer: 'My fine art prints are designed to last, and are only printed on archival fine art papers using processes that maintain the details of my work. The print holds the highest details that are contained in the image. So you will not be disappointed.'
+        },
+        {
+          question: 'What is the policy on returns?',
+          answer: 'We cannot accept returns. However if your artwork/print is damaged in transit, or in the very unlikely event that it arrives with a defect, we will replace it.'
+        }
+      ],
+      filteredFAQs: [],
+      faqSearchQuery: ''
+
+    };
   },
   computed: {
     selectedArt() {
@@ -223,15 +374,57 @@ export default {
       const total = this.quantity * this.selectedArt.basePrice * this.selectedSize.priceMultiplier;
       return total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     },
+    filteredArtworks() {
+      let result = this.artworks;
+
+      if (this.searchQuery) {
+        result = result.filter((art) =>
+          art.title.toLowerCase().includes(this.searchQuery.toLowerCase())
+        );
+      }
+
+      if (this.selectedFilter === 'available') {
+        result = result.filter((art) => art.status === 'available');
+      } else if (this.selectedFilter === 'sold') {
+        result = result.filter((art) => art.status === 'sold');
+      } else if (this.selectedFilter === 'low') {
+        result = [...result].sort((a, b) => a.price - b.price);
+      } else if (this.selectedFilter === 'high') {
+        result = [...result].sort((a, b) => b.price - a.price);
+      }
+
+      return result;
+    },
+  },
+  mounted() {
+    this.updateDateTime();
+    setInterval(this.updateDateTime, 1000);
+    this.filteredFAQs = [...this.faqs]
   },
   methods: {
     toggleMenu() {
       this.menuOpen = !this.menuOpen;
     },
+    toggleFAQ() {
+      this.showFAQ = !this.showFAQ
+      if (!this.showFAQ) {
+        this.faqSearchQuery = ''
+        this.filteredFAQs = [...this.faqs]
+      }
+    },
+    updateDateTime() {
+      const now = new Date();
+      this.date = now.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+      this.time = now.toLocaleTimeString();
+    },
     openModal(index) {
       this.selectedIndex = index;
       this.quantity = 1;
-      this.selectedSize = this.sizes.find(s => s.name === 'L'); // default large
+      this.selectedSize = this.sizes.find(s => s.name === 'L');
       this.modalOpen = true;
       this.menuOpen = false;
     },
@@ -254,11 +447,206 @@ export default {
       alert(`Added ${this.quantity} of "${this.selectedArt.title}" (${this.selectedSize.name}) to your cart!`);
       this.closeModal();
     },
+    toggleSearch() {
+      this.showSearch = !this.showSearch;
+      this.showFilter = false;
+      if (this.showSearch) {
+        this.$nextTick(() => {
+          this.$refs.searchInput.focus();
+        });
+      } else {
+        this.searchQuery = '';
+      }
+    },
+    toggleFilter() {
+      this.showFilter = !this.showFilter;
+      this.showSearch = false;
+      if (!this.showFilter) {
+        this.selectedFilter = '';
+      }
+    },
+    applySearch() {
+      // Handled automatically by computed property
+    },
+    clearFilters() {
+      this.selectedFilter = '';
+      this.showFilter = false;
+    },
+    filterFAQs() {
+      if (!this.faqSearchQuery) {
+        this.filteredFAQs = [...this.faqs]
+        return
+      }
+      
+      const query = this.faqSearchQuery.toLowerCase()
+      this.filteredFAQs = this.faqs.filter(faq => 
+        faq.question.toLowerCase().includes(query) || 
+        faq.answer.toLowerCase().includes(query)
+      )
+    }
+    
   },
 }
 </script>
 
 <style scoped>
+@import url('https://fonts.googleapis.com/css2?family=Pacifico&display=swap');
+@import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css');
+@import url('https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css');
+
+.logo-img {
+  display: block;
+  margin: auto;
+  max-width: 150px;
+  height: auto;
+}
+
+.prints-for-fans {
+  padding: 2rem;
+  background-color: white;
+  color: #222;
+  text-align: center;
+}
+
+.headline {
+  font-family: Arial, sans-serif;
+  font-weight: bold;
+  font-size: 1.8rem;
+  margin-bottom: 2rem;
+  color: #333;
+}
+
+.artworks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.5rem;
+  justify-content: center;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.art-card {
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  padding: 1rem;
+  background-color: #f9f9f9;
+  width: 100%;
+  max-width: 300px;
+  transition: box-shadow 0.3s ease;
+  padding: 0 0;
+}
+
+.art-card:hover {
+  box-shadow: 0 0 12px rgba(0, 0, 0, 0.2);
+}
+
+.art-card img {
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+
+.art-card h3 {
+  margin: 1rem 0 0.5rem;
+  font-weight: normal;
+}
+
+.art-card p {
+  color: #666;
+}
+
+.datetime {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 1rem;
+  gap: 1rem;
+  margin: 0 0;
+  font-family: Arial, sans-serif;
+  color: #333;
+}
+
+/* Search and Filter Bar */
+.search-filter-bar {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  margin: 1.5rem 0;
+  align-items: center;
+}
+
+.search-container {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+
+.search-container.active {
+  background: #f1f1f1;
+  border-radius: 20px;
+  padding: 0.5rem 1rem;
+}
+
+.search-container i {
+  font-size: 1.2rem;
+  cursor: pointer;
+  color: #333;
+}
+
+.search-input {
+  border: none;
+  background: transparent;
+  padding: 0.3rem 0.5rem;
+  margin-left: 0.5rem;
+  outline: none;
+  width: 200px;
+}
+
+.filter-container {
+  position: relative;
+}
+
+.filter-container i {
+  font-size: 1.2rem;
+  cursor: pointer;
+  color: #333;
+}
+
+.filter-dropdown {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 1rem;
+  width: 250px;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+  z-index: 100;
+  text-align: left;
+}
+
+.filter-dropdown select {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  margin-bottom: 0.5rem;
+}
+
+.clear-filters {
+  background: #f1f1f1;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  cursor: pointer;
+  width: 100%;
+}
+
+.clear-filters:hover {
+  background: #e1e1e1;
+}
+
 /* Sidebar styles */
 .header {
   position: relative;
@@ -270,16 +658,15 @@ export default {
   top: 1rem;
   cursor: pointer;
   font-size: 1.8rem;
-  color: #333;
+  color: #111;
 }
-
 .sidebar {
   position: fixed;
   top: 0;
   left: 0;
   width: 20%;
   height: 100%;
-  background: #9e9c9c;
+  background: rgba(255, 248, 248, 0.363);
   color: #222;
   padding: 2rem 1.5rem;
   z-index: 1000;
@@ -295,9 +682,10 @@ export default {
 }
 .close {
   font-size: 1.5rem;
+  font-weight: 500;
   text-align: right;
   cursor: pointer;
-  color: black; /* keep X button black */
+  color: #222;
 }
 .sidebar-menu {
   list-style: none;
@@ -309,10 +697,33 @@ export default {
   border-bottom: 1px solid #ccc;
   font-size: 1.1rem;
 }
+
 .sidebar-menu li a {
+  position: relative;
   color: inherit;
   text-decoration: none;
+  display: inline-block;
 }
+
+.sidebar-menu li a::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  transform: translateX(-50%);
+  width: 50%;
+  height: 2px;
+  background: silver;
+  box-shadow: 0 0 8px rgba(192,192,192,0.8), 0 0 12px rgba(192,192,192,0.6);
+  opacity: 0;
+  transition: opacity 0.3s ease, width 0.3s ease;
+}
+
+.sidebar-menu li a:hover::after {
+  opacity: 1;
+  width: 70%;
+}
+
 .sidebar-footer {
   text-align: center;
   margin-top: 2rem;
@@ -330,22 +741,61 @@ export default {
   background-color: #555;
 }
 
-.logo-img {
-  display: block;
-  margin: 0rem auto;
-  max-width: 150px;
+/* Footer styles */
+.footer {
+  background: rgb(218, 217, 217);
+  color: white;
+  padding: 2rem 1rem 1rem;
+  margin-top: 4rem;
+  font-size: 0.95rem;
 }
-
-/* Card styles */
-.artworks .card-img-top {
-  object-fit: cover;
-  height: 200px;
+.footer-columns {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2rem;
 }
-
-.price-range {
-  font-weight: 600;
-  color: #333;
-  margin-top: 0.5rem;
+.footer-col {
+  flex: 1;
+  min-width: 180px;
+}
+.footer-col h4 {
+  margin-bottom: 0.8rem;
+  font-size: 1.1rem;
+  font-weight: bold;
+}
+.footer-col ul {
+  list-style: none;
+  padding: 0;
+}
+.footer-col li {
+  margin-bottom: 0.4rem;
+}
+.footer-col li a {
+  color: white;
+  text-decoration: none;
+}
+.footer-col li a:hover {
+  text-decoration: underline;
+}
+.footer-col p {
+  margin: 0.4rem 0;
+}
+.footer-col .social-icons a {
+  color: white;
+  margin-right: 1rem;
+  font-size: 1.4rem;
+  transition: color 0.3s ease;
+}
+.footer-col .social-icons a:hover {
+  color: #aaa;
+}
+.footer-bottom {
+  border-top: 1px solid white;
+  margin-top: 2rem;
+  padding-top: 1rem;
+  text-align: center;
+  font-size: 0.9rem;
 }
 
 /* Modal styles */
@@ -353,25 +803,26 @@ export default {
   position: fixed;
   top: 0;
   left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(30, 30, 30, 0.85);
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0,0,0,0.6);
   display: flex;
   justify-content: center;
   align-items: center;
   z-index: 2000;
-  padding: 1rem;
 }
 
 .modal-content {
   background: white;
   border-radius: 8px;
   max-width: 700px;
-  width: 100%;
-  padding: 2rem;
-  position: relative;
+  width: 90%;
   max-height: 90vh;
   overflow-y: auto;
+  padding: 2rem;
+  position: relative;
+  font-family: Arial, sans-serif;
+  color: #222;
 }
 
 .modal-close {
@@ -382,7 +833,7 @@ export default {
   border: none;
   font-size: 1.8rem;
   cursor: pointer;
-  color: black; /* black close button */
+  color: black;
 }
 
 .modal-body img.modal-art-image {
@@ -393,7 +844,7 @@ export default {
 }
 
 .modal-body h2 {
-  font-family: 'Pacifico', cursive;
+  font-family: Arial, sans-serif;
   font-size: 2rem;
   margin-bottom: 1rem;
 }
@@ -506,7 +957,7 @@ export default {
 }
 
 .purchase-options .add-cart:hover {
-  background-color: #555;
+  background-color: #333;
 }
 
 .purchase-options .apple-pay {
@@ -534,75 +985,110 @@ export default {
   font-size: 0.9rem;
 }
 
-.footer {
-  background: #111;
-  color: white;
-  padding: 2rem 1rem 1rem;
-  margin-top: 4rem;
-  font-size: 0.95rem;
+.fas {
+  font-size: 1.2rem;
+  cursor: pointer;
+  position: static;
+  top: 0;
+  right: 0;
 }
 
-.footer-columns {
+
+/* FAQ Modal */
+.faq-modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0,0,0,0.5);
   display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 2rem;
+  justify-content: center;
+  align-items: center;
+  z-index: 3000;
+}
+.faq-card {
+  background: white;
+  padding: 2rem;
+  border-radius: 12px;
+  max-width: 600px;
+  width: 90%;
+  color: #111;
+  box-shadow: 0 0 15px rgba(0,0,0,0.25);
+  max-height: 80vh;
+  overflow-y: auto;
+}
+.faq-card h3 {
+  margin-bottom: 1rem;
+  text-align: center;
 }
 
-.footer-col {
-  flex: 1;
-  min-width: 180px;
+
+.search-container2 {
+  display: flex;
+  margin-bottom: 1rem;
+  width: 100%;
 }
 
-.footer-col h4 {
-  margin-bottom: 0.8rem;
-  font-size: 1.1rem;
-  font-weight: bold;
-  color: white;
+.search-bar2 {
+  display: flex;
+  align-items: center;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 0.5rem 0.75rem;
+  background: white;
+  width: 100%; /* Takes full width of parent */
 }
 
-.footer-col ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
+.search-icon {
+  font-size: 1.2rem;
+  color: #888;
+  margin-right: 0.5rem;
+  margin-left: 0.5rem;
 }
 
-.footer-col li {
-  margin-bottom: 0.4rem;
-}
-
-.footer-col li a {
-  color: white;
-  text-decoration: none;
-}
-
-.footer-col li a:hover {
-  text-decoration: underline;
-}
-
-.footer-col p {
-  margin: 0.4rem 0;
-}
-
-.footer-col .social-icons a {
-  color: white;
-  margin-right: 1rem;
-  font-size: 1.4rem;
-  transition: color 0.3s ease;
-}
-
-.footer-col .social-icons a:hover {
+.search-input::placeholder {
   color: #aaa;
 }
 
-.footer-bottom {
-  border-top: 1px solid #444;
-  margin-top: 2rem;
-  padding-top: 1rem;
-  text-align: center;
-  font-size: 0.9rem;
-  color: #ccc;
+/* FAQ Content Styles */
+.faq-content {
+  margin-top: 1rem;
 }
 
+.faq-item {
+  margin-bottom: 1rem;
+  text-align: left;
+}
+.faq-item strong {
+  display: block;
+  margin-bottom: 0.4rem;
+}
+/* FAQ Icon */
+.footer-columns .footer-col .faq-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center; /* Centers both text and icon */
+  text-align: center;
+}
+.faq-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: white;
+  color: black;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 1.4rem;
+  margin: 1rem auto; /* Changed from margin-top to margin for auto horizontal centering */
+  cursor: pointer;
+  transition: 0.3s;
+}
+.faq-icon:hover {
+  background: #ddd;
+  justify-content: center;
+  align-items: center;
+}
 
 </style>
