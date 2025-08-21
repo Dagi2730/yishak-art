@@ -151,7 +151,7 @@
             <input
               type="text"
               class="search-input"
-              placeholder="Search artworks..."
+              placeholder="search with keyword..."
               v-model="faqSearchQuery"
               @input="filterFAQs"
             />
@@ -212,9 +212,7 @@
           <p><i class="fas fa-map-marker-alt"></i> Addis Ababa, Ethiopia</p>
           <p>Artist & Creative Studio</p>
           <!-- FAQ Icon -->
-          <div class="faq-icon" @click="toggleFAQ" title="FAQs">
-            <i class="bi bi-question-circle"></i>
-          </div>
+          <p class="faq-link" @click="toggleFAQ"><i class="bi bi-question-circle"></i> FAQ</p>
         </div>
 
         <div class="footer-col">
@@ -1089,4 +1087,19 @@ export default {
   align-items: center;
 }
 
+.faq-link {
+  cursor: pointer;
+  transition: color 0.3s ease; /* Smooth transition */
+  font-size:1.2rem ;
+}
+
+.faq-link:hover {
+  color: #333; /* Change to your preferred hover color */
+  text-decoration: underline; /* Optional underline */
+}
+
+/* Optional: Hover effect on the icon */
+.faq-link:hover i {
+  opacity: 0.8;
+}
 </style>

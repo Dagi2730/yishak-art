@@ -60,71 +60,105 @@
     </main>
 
     <!-- Login Modal -->
-    <div v-if="showLoginModal" class="modal-backdrop" @click.self="showLoginModal = false">
-      <div class="modal-card">
-        <div class="close" @click="showLoginModal = false" style="color: black;">x</div>
-          <div>
-            <img src="/images/logo.png" alt="Logo" class="logo-img" />
-          </div>
-        
-        <div v-if="!showForgotPassword && !showRegister">
-          <h3>Login</h3>
-          <form @submit.prevent="handleLogin">
-            <div class="form-group">
-              <label for="login-email">Email</label>
-              <input type="email" id="login-email" v-model="loginEmail" required>
-            </div>
-            <div class="form-group">
-              <label for="login-password">Password</label>
-              <input type="password" id="login-password" v-model="loginPassword" required>
-            </div>
-            <button type="submit" class="btn-login">Login</button>
-          </form>
-          <p class="forgot-password" @click="showForgotPassword = true">Forgot Password?</p>
-          <p class="register-link">Don't have an account? <span @click="showRegister = true">Register</span></p>
-        </div>
-
-        <!-- Forgot Password Form -->
-        <div v-if="showForgotPassword" class="forgot-password-form">
-          <h3>Reset Password</h3>
-          <form @submit.prevent="handleResetPassword">
-            <div class="form-group">
-              <label for="reset-email">Email</label>
-              <input type="email" id="reset-email" v-model="resetEmail" required>
-            </div>
-            <button type="submit" class="btn-reset">Send Reset Link</button>
-          </form>
-          <p class="back-to-login" @click="showForgotPassword = false">Back to Login</p>
-        </div>
-
-        <!-- Register Form -->
-        <div v-if="showRegister" class="register-form">
-          <h3>Register</h3>
-          <form @submit.prevent="handleRegister">
-            <div class="form-group">
-              <label for="register-name">Full Name</label>
-              <input type="text" id="register-name" v-model="registerName" required>
-            </div>
-            <div class="form-group">
-              <label for="register-email">Email</label>
-              <input type="email" id="register-email" v-model="registerEmail" required>
-            </div>
-            <div class="form-group">
-              <label for="register-password">Password</label>
-              <input type="password" id="register-password" v-model="registerPassword" required>
-            </div>
-            <div class="form-group">
-              <label for="register-confirm-password">Confirm Password</label>
-              <input type="password" id="register-confirm-password" v-model="registerConfirmPassword" required>
-            </div>
-            <button type="submit" class="btn-register">Register</button>
-          </form>
-          <p class="login-link">Already have an account? <span @click="showRegister = false">Login</span></p>
-        </div>
-
-        
-      </div>
+<div v-if="showLoginModal" class="modal-backdrop" @click.self="showLoginModal = false">
+  <div class="modal-card">
+    <div class="close" @click="showLoginModal = false" style="color: black;">x</div>
+    <div>
+      <img src="/images/logo.png" alt="Logo" class="logo-img" />
     </div>
+    
+    <div v-if="!showForgotPassword && !showRegister">
+      <h3>Login</h3>
+      <form @submit.prevent="handleLogin">
+        <div class="form-group">
+          <label for="login-email">Email</label>
+          <input type="email" id="login-email" v-model="loginEmail" required>
+        </div>
+        <div class="form-group password-container">
+          <label for="login-password">Password</label>
+          <div class="password-input-wrapper">
+            <input 
+              :type="showLoginPassword ? 'text' : 'password'" 
+              id="login-password" 
+              v-model="loginPassword" 
+              required
+            >
+            <i 
+              class="bi password-toggle"
+              :class="showLoginPassword ? 'bi-eye' : 'bi-eye-slash'"
+              @click="showLoginPassword = !showLoginPassword"
+            ></i>
+          </div>
+        </div>
+        <button type="submit" class="btn-login">Login</button>
+      </form>
+      <p class="forgot-password" @click="showForgotPassword = true">Forgot Password?</p>
+      <p class="register-link">Don't have an account? <span @click="showRegister = true">Register</span></p>
+    </div>
+
+    <!-- Forgot Password Form -->
+    <div v-if="showForgotPassword" class="forgot-password-form">
+      <h3>Reset Password</h3>
+      <form @submit.prevent="handleResetPassword">
+        <div class="form-group">
+          <label for="reset-email">Email</label>
+          <input type="email" id="reset-email" v-model="resetEmail" required>
+        </div>
+        <button type="submit" class="btn-reset">Send Reset Link</button>
+      </form>
+      <p class="back-to-login" @click="showForgotPassword = false">Back to Login</p>
+    </div>
+
+    <!-- Register Form -->
+    <div v-if="showRegister" class="register-form">
+      <h3>Register</h3>
+      <form @submit.prevent="handleRegister">
+        <div class="form-group">
+          <label for="register-name">Full Name</label>
+          <input type="text" id="register-name" v-model="registerName" required>
+        </div>
+        <div class="form-group">
+          <label for="register-email">Email</label>
+          <input type="email" id="register-email" v-model="registerEmail" required>
+        </div>
+        <div class="form-group password-container">
+          <label for="register-password">Password</label>
+          <div class="password-input-wrapper">
+            <input 
+              :type="showRegisterPassword ? 'text' : 'password'" 
+              id="register-password" 
+              v-model="registerPassword" 
+              required
+            >
+            <i 
+              class="bi password-toggle"
+              :class="showRegisterPassword ? 'bi-eye' : 'bi-eye-slash'"
+              @click="showRegisterPassword = !showRegisterPassword"
+            ></i>
+          </div>
+        </div>
+        <div class="form-group password-container">
+          <label for="register-confirm-password">Confirm Password</label>
+          <div class="password-input-wrapper">
+            <input 
+              :type="showConfirmPassword ? 'text' : 'password'" 
+              id="register-confirm-password" 
+              v-model="registerConfirmPassword" 
+              required
+            >
+            <i 
+              class="bi password-toggle"
+              :class="showConfirmPassword ? 'bi-eye' : 'bi-eye-slash'"
+              @click="showConfirmPassword = !showConfirmPassword"
+            ></i>
+          </div>
+        </div>
+        <button type="submit" class="btn-register">Register</button>
+      </form>
+      <p class="login-link">Already have an account? <span @click="showRegister = false">Login</span></p>
+    </div>
+  </div>
+</div>
 
     <!-- Orders Card Modal -->
     <div v-if="showCart" class="orders-modal-backdrop" @click.self="toggleCart">
@@ -200,7 +234,7 @@
             <input
               type="text"
               class="search-input"
-              placeholder="Search artworks..."
+              placeholder="search with keyword..."
               v-model="faqSearchQuery"
               @input="filterFAQs"
             />
@@ -261,9 +295,7 @@
           <p><i class="fas fa-map-marker-alt"></i> Addis Ababa, Ethiopia</p>
           <p>Artist & Creative Studio</p>
           <!-- FAQ Icon -->
-          <div class="faq-icon" @click="toggleFAQ" title="FAQs">
-            <i class="bi bi-question-circle"></i>
-          </div>
+            <p class="faq-link" @click="toggleFAQ"><i class="bi bi-question-circle"></i> FAQ</p>
         </div>
 
         <div class="footer-col">
@@ -932,12 +964,7 @@ export default {
   width: 70%;
 }
 /* FAQ Icon */
-.footer-columns .footer-col .faq-icon {
-  display: flex;
-  flex-direction: column;
-  align-items: center; /* Centers both text and icon */
-  text-align: center;
-}
+
 .faq-icon {
   width: 40px;
   height: 40px;
@@ -951,11 +978,6 @@ export default {
   margin: 1rem auto; /* Changed from margin-top to margin for auto horizontal centering */
   cursor: pointer;
   transition: 0.3s;
-}
-.faq-icon:hover {
-  background: #ddd;
-  justify-content: center;
-  align-items: center;
 }
 
 /* FAQ Modal */
@@ -1006,5 +1028,90 @@ export default {
 }
 .btn-secondary:hover {
   background: #555;
+}
+
+.faq-link {
+  cursor: pointer;
+  transition: color 0.3s ease; /* Smooth transition */
+  font-size:1.2rem ;
+}
+
+.faq-link:hover {
+  color: #333; /* Change to your preferred hover color */
+  text-decoration: underline; /* Optional underline */
+}
+
+/* Optional: Hover effect on the icon */
+.faq-link:hover i {
+  opacity: 0.8;
+}
+
+/* Password Input Container Styles */
+.password-container {
+  position: relative;
+  margin-bottom: 1rem;
+}
+
+.password-input-wrapper {
+  position: relative;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: pointer;
+  color: #666;
+  font-size: 1.2rem;
+  z-index: 2;
+}
+
+.password-toggle:hover {
+  color: #333;
+}
+
+/* Adjust input padding to prevent text overlap with icon */
+.password-input-wrapper input {
+  padding-right: 35px;
+  width: 100%;
+}
+
+
+
+/* Password Toggle Icon Styles */
+.password-container {
+  position: relative;
+}
+
+.password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 10px;
+  cursor: pointer;
+  color: #666;
+  font-size: 1.2rem;
+  z-index: 2;
+}
+
+.password-toggle:hover {
+  color: #333;
+}
+
+.password-input-wrapper input {
+  padding-right: 35px;
+  width: 100%;
+  flex: 1;
+}
+
+/* Hide any browser-generated password toggle */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
 }
 </style>

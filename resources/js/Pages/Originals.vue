@@ -17,7 +17,6 @@
         <li><Link href="/originals">Originals</Link></li>
         <li><Link href="/contact">Contact</Link></li>
       </ul>
-      
     </div>
 
     <!-- Logo -->
@@ -213,11 +212,10 @@
       </div>
     </div>
 
-     <!-- FAQ Modal -->
+    <!-- FAQ Modal -->
     <div v-if="showFAQ" class="faq-modal-backdrop" @click.self="toggleFAQ">
       <div class="faq-card">
         <h3>Frequently Asked Questions</h3>
-        
         
         <!-- Functional Search Bar -->
         <div class="search-container2">
@@ -226,7 +224,7 @@
             <input
               type="text"
               class="search-input"
-              placeholder="Search artworks..."
+              placeholder="search with keyword..."
               v-model="faqSearchQuery"
               @input="filterFAQs"
             />
@@ -287,9 +285,7 @@
           <p><i class="fas fa-map-marker-alt"></i> Addis Ababa, Ethiopia</p>
           <p>Artist & Creative Studio</p>
           <!-- FAQ Icon -->
-          <div class="faq-icon" @click="toggleFAQ" title="FAQs">
-            <i class="bi bi-question-circle"></i>
-          </div>
+          <p class="faq-link" @click="toggleFAQ"><i class="bi bi-question-circle"></i> FAQ</p>
         </div>
 
         <div class="footer-col">
@@ -400,6 +396,7 @@ export default {
       date: '',
       time: '',
 
+      // FAQ data
       faqs: [
         {
           question: 'Can I contact you directly about the artwork I want?',
@@ -486,13 +483,28 @@ export default {
     toggleMenu() {
       this.menuOpen = !this.menuOpen;
     },
+    
     toggleFAQ() {
-      this.showFAQ = !this.showFAQ
+      this.showFAQ = !this.showFAQ;
       if (!this.showFAQ) {
-        this.faqSearchQuery = ''
-        this.filteredFAQs = [...this.faqs]
+        this.faqSearchQuery = '';
+        this.filteredFAQs = [...this.faqs];
       }
     },
+    
+    filterFAQs() {
+      if (!this.faqSearchQuery) {
+        this.filteredFAQs = [...this.faqs];
+        return;
+      }
+      
+      const query = this.faqSearchQuery.toLowerCase();
+      this.filteredFAQs = this.faqs.filter(faq => 
+        faq.question.toLowerCase().includes(query) || 
+        faq.answer.toLowerCase().includes(query)
+      );
+    },
+
     toggleExplore(sectionIndex) {
       if (this.expandedSections.includes(sectionIndex)) {
         this.expandedSections = this.expandedSections.filter((i) => i !== sectionIndex);
@@ -661,21 +673,8 @@ export default {
     this.originalSections = JSON.parse(JSON.stringify(this.sections));
     this.updateDateTime();
     setInterval(this.updateDateTime, 1000);
-    this.filteredFAQs = [...this.faqs]
-
-  },
-  filterFAQs() {
-      if (!this.faqSearchQuery) {
-        this.filteredFAQs = [...this.faqs]
-        return
-      }
-      
-      const query = this.faqSearchQuery.toLowerCase()
-      this.filteredFAQs = this.faqs.filter(faq => 
-        faq.question.toLowerCase().includes(query) || 
-        faq.answer.toLowerCase().includes(query)
-      )
-    }
+    this.filteredFAQs = [...this.faqs];
+  }
 };
 </script>
 
@@ -1501,4 +1500,19 @@ export default {
   align-items: center;
 }
 
+.faq-link {
+  cursor: pointer;
+  transition: color 0.3s ease; /* Smooth transition */
+  font-size:1.2rem ;
+}
+
+.faq-link:hover {
+  color: #333; /* Change to your preferred hover color */
+  text-decoration: underline; /* Optional underline */
+}
+
+/* Optional: Hover effect on the icon */
+.faq-link:hover i {
+  opacity: 0.8;
+}
 </style>

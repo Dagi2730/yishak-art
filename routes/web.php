@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\FaqController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -10,6 +12,8 @@ Route::get('/limited-editions', fn () => Inertia::render('LimitedEditions'))->na
 Route::get('/originals', fn () => Inertia::render('Originals'))->name('originals');
 Route::get('/about', fn () => Inertia::render('About'))->name('about');
 Route::get('/contact', fn () => Inertia::render('Contact'))->name('contact');
+Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/faq', [FaqController::class, 'index'])->name('faq');
 
 // Admin Pages
 Route::get('/admin/dashboard', fn () => Inertia::render('Admin/Dashboard'))->name('admin.dashboard');
