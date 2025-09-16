@@ -1,5 +1,5 @@
 <template>
-  <div class="prints-for-fans layout">
+  <div class="limited-editions layout">
     <!-- Header -->
     <header class="header">
       <div class="hamburger" v-if="!menuOpen" @click="toggleMenu">☰</div>
@@ -18,11 +18,11 @@
         <li><Link href="/originals">Originals</Link></li>
         <li><Link href="/contact">Contact</Link></li>
       </ul>
-      
+
     </div>
 
     <!-- Main Content -->
-    <div :class="['main-content', { shifted: isSidebarOpen && isDesktop }]">
+    <div :class="['main-content', { shifted: menuOpen }]">
       <!-- Logo -->
       <div>
         <img src="/images/logo.png" alt="Logo" class="logo-img" />
@@ -124,9 +124,81 @@
 
             <!-- Purchase options -->
             <div class="purchase-options">
-              <button class="btn add-cart" @click="addToCart">🛒 Add to Cart</button>
-              <button class="btn apple-pay">🍏 Buy with Apple Pay</button>
-              <button class="btn more-payments">More Payment Options</button>
+              <button class="btn add-cart" @click="addArtworkToCart">🛒 Add to Cart</button>
+              <button class="btn view-preview" @click="openPreview"><i class="fas fa-eye"></i> Preview on Wall</button>
+            </div>
+
+            <!-- Payment Options Modal -->
+            <div v-if="showPaymentOptions" class="payment-modal-overlay" @click.self="showPaymentOptions = false">
+              <div class="payment-modal-content">
+                <button class="modal-close" @click="showPaymentOptions = false" aria-label="Close modal">✖</button>
+                <h3>Ethiopian Payment Options</h3>
+
+                <div class="payment-methods">
+                  <div class="payment-method">
+                    <h4>Bank Transfer</h4>
+                    <p><strong>Bank:</strong> Commercial Bank of Ethiopia</p>
+                    <p><strong>Account Name:</strong> Yishak Art Gallery</p>
+                    <p><strong>Account Number:</strong> 1000 2345 6789</p>
+                  </div>
+
+                  <div class="payment-method">
+                    <h4>TeleBirr</h4>
+                    <p><strong>Phone Number:</strong> +251 911 123 456</p>
+                    <p><strong>Name:</strong> Yishak Art</p>
+                  </div>
+
+                  <div class="payment-method">
+                    <h4>CBE Birr</h4>
+                    <p><strong>Phone Number:</strong> +251 911 123 456</p>
+                    <p><strong>Name:</strong> Yishak Art Gallery</p>
+                  </div>
+                </div>
+
+                <div class="payment-proof">
+                  <h4>Upload Payment Proof</h4>
+                  <div class="upload-section">
+                    <label for="payment-screenshot" class="upload-label">
+                      <i class="fas fa-cloud-upload-alt"></i>
+                      <span>Upload Screenshot</span>
+                      <input
+                        type="file"
+                        id="payment-screenshot"
+                        accept="image/*"
+                        @change="handlePaymentScreenshot"
+                        class="file-input"
+                      />
+                    </label>
+                    <div v-if="paymentScreenshot" class="file-preview">
+                      <img :src="paymentScreenshotPreview" alt="Payment proof" class="preview-image" />
+                      <button @click="removePaymentScreenshot" class="remove-btn">×</button>
+                    </div>
+                  </div>
+
+                  <div class="transaction-id">
+                    <label for="order-id">Order ID:</label>
+                    <input
+                      type="text"
+                      id="order-id"
+                      v-model="orderId"
+                      placeholder="Your Order ID (auto-filled after placing order)"
+                      class="transaction-input"
+                    />
+                  </div>
+                  <div class="transaction-id">
+                    <label for="transaction-id">Transaction ID:</label>
+                    <input
+                      type="text"
+                      id="transaction-id"
+                      v-model="transactionId"
+                      placeholder="Enter your transaction ID"
+                      class="transaction-input"
+                    />
+                  </div>
+
+                  <button class="btn submit-payment" @click="submitPaymentProof">Submit Payment Proof</button>
+                </div>
+              </div>
             </div>
 
             <!-- Related artworks placeholder -->
@@ -135,15 +207,23 @@
               <p>Coming soon...</p>
             </div>
           </div>
-        </div>
       </div>
+    </div>
 
-      <!-- FAQ Modal -->
+    <!-- Artwork Preview Modal -->
+    <ArtworkPreviewModal
+      :show="showPreview"
+      :imageUrl="selectedArt?.image"
+      :title="selectedArt?.title"
+      @close="showPreview = false"
+    />
+
+    <!-- FAQ Modal -->
     <div v-if="showFAQ" class="faq-modal-backdrop" @click.self="toggleFAQ">
       <div class="faq-card">
         <h3>Frequently Asked Questions</h3>
-        
-        
+
+
         <!-- Functional Search Bar -->
         <div class="search-container2">
           <div class="search-bar2">
@@ -151,7 +231,7 @@
             <input
               type="text"
               class="search-input"
-              placeholder="Search artworks..."
+              placeholder="search with keyword..."
               v-model="faqSearchQuery"
               @input="filterFAQs"
             />
@@ -250,11 +330,15 @@
 </template>
 
 <script>
-import { Link } from '@inertiajs/inertia-vue3'
-import { ref, computed } from 'vue'
+import { Link } from '@inertiajs/vue3'
+import { useCart } from '@/composables/useCart'
+import ArtworkPreviewModal from '@/components/ArtworkPreviewModal.vue'
+
 export default {
-  components: {
-    Link,
+  components: { Link, ArtworkPreviewModal },
+  setup() {
+    const cart = useCart()
+    return { ...cart }
   },
   data() {
     return {
@@ -265,73 +349,18 @@ export default {
       quantity: 1,
       date: '',
       time: '',
-
-      // Search & filter controls
       showSearch: false,
       showFilter: false,
       searchQuery: '',
       selectedFilter: '',
-
-      // Sizes and selected size
       sizes: [
         { name: 'S', priceMultiplier: 0.4 },
         { name: 'M', priceMultiplier: 0.7 },
         { name: 'L', priceMultiplier: 1 },
       ],
       selectedSize: { name: 'L', priceMultiplier: 1 },
-
-      // Artworks data
-      artworks: [
-        {
-          title: 'Artwork Title 1',
-          image: '/images/art1.jpg',
-          basePrice: 134384,
-          priceRange: { min: 50000, max: 134384 },
-          description: '',
-          status: 'available',
-          price: 134384,
-        },
-        {
-          title: 'Artwork Title 2',
-          image: '/images/art2.jpg',
-          basePrice: 134384,
-          priceRange: { min: 50000, max: 134384 },
-          description: '',
-          status: 'sold',
-          price: 134384,
-        },
-        {
-          title: 'Fan Spirit',
-          description: 'Abstract vibe of loyal fans.',
-          price: 100,
-          status: 'available',
-          image: '/images/art3.jpg',
-          basePrice: 100,
-          priceRange: { min: 50, max: 100 },
-        },
-        {
-          title: 'Artwork Title 4',
-          status: 'available',
-          image: '/images/art4.jpg',
-          basePrice: 134384,
-          priceRange: { min: 50000, max: 134384 },
-        },
-        {
-          title: 'Artwork Title 5',
-          status: 'available',
-          image: '/images/art5.jpg',
-          basePrice: 134384,
-          priceRange: { min: 50000, max: 134384 },
-        },
-        {
-          title: 'Artwork Title 6',
-          status: 'sold',
-          image: '/images/art6.jpg',
-          basePrice: 134384,
-          priceRange: { min: 50000, max: 134384 },
-        },
-      ],
-      
+      artworks: [],
+      category: 'limited-editions',
       faqs: [
         {
           question: 'Can I contact you directly about the artwork I want?',
@@ -347,11 +376,11 @@ export default {
         },
         {
           question: 'What are the dispatch policies?',
-          answer: 'Items up to 42cm on the long edge (A3 size) are sent flat in an envelope, while anything larger is shipped/sent rolled in a tube. This policy helps ensure that items are shipped in the most appropriate and safe manner based on their size and destination.'
+          answer: 'Items up to 42cm on the long edge (A3 size) are sent flat in an envelope, while anything larger is shipped/sent rolled in a tube.'
         },
         {
           question: 'Are the prints archival?',
-          answer: 'My fine art prints are designed to last, and are only printed on archival fine art papers using processes that maintain the details of my work. The print holds the highest details that are contained in the image. So you will not be disappointed.'
+          answer: 'My fine art prints are designed to last, and are only printed on archival fine art papers using processes that maintain the details of my work.'
         },
         {
           question: 'What is the policy on returns?',
@@ -359,8 +388,14 @@ export default {
         }
       ],
       filteredFAQs: [],
-      faqSearchQuery: ''
-
+      faqSearchQuery: '',
+      showPaymentOptions: false,
+      showPreview: false,
+      paymentScreenshot: null,
+      paymentScreenshotPreview: null,
+      transactionId: '',
+      orderId: localStorage.getItem('last_order_id') || '',
+      isDesktop: window.innerWidth >= 1024
     };
   },
   computed: {
@@ -374,50 +409,60 @@ export default {
     },
     filteredArtworks() {
       let result = this.artworks;
-
-      if (this.searchQuery) {
-        result = result.filter((art) =>
-          art.title.toLowerCase().includes(this.searchQuery.toLowerCase())
-        );
-      }
-
-      if (this.selectedFilter === 'available') {
-        result = result.filter((art) => art.status === 'available');
-      } else if (this.selectedFilter === 'sold') {
-        result = result.filter((art) => art.status === 'sold');
-      } else if (this.selectedFilter === 'low') {
-        result = [...result].sort((a, b) => a.price - b.price);
-      } else if (this.selectedFilter === 'high') {
-        result = [...result].sort((a, b) => b.price - a.price);
-      }
-
+      if (this.searchQuery) result = result.filter(a => a.title.toLowerCase().includes(this.searchQuery.toLowerCase()));
+      if (this.selectedFilter === 'available') result = result.filter(a => a.status === 'available');
+      if (this.selectedFilter === 'sold') result = result.filter(a => a.status === 'sold');
+      if (this.selectedFilter === 'low') result = [...result].sort((a, b) => a.basePrice - b.basePrice);
+      if (this.selectedFilter === 'high') result = [...result].sort((a, b) => b.basePrice - a.basePrice);
       return result;
-    },
+    }
   },
   mounted() {
     this.updateDateTime();
     setInterval(this.updateDateTime, 1000);
-    this.filteredFAQs = [...this.faqs]
+    this.filteredFAQs = [...this.faqs];
+    this.fetchArtworks();
+    window.addEventListener('resize', this.handleResize);
+  },
+  beforeUnmount() {
+    window.removeEventListener('resize', this.handleResize);
   },
   methods: {
-    toggleMenu() {
-      this.menuOpen = !this.menuOpen;
-    },
-    toggleFAQ() {
-      this.showFAQ = !this.showFAQ
-      if (!this.showFAQ) {
-        this.faqSearchQuery = ''
-        this.filteredFAQs = [...this.faqs]
-      }
-    },
+    handleResize() { this.isDesktop = window.innerWidth >= 1024 },
     updateDateTime() {
       const now = new Date();
-      this.date = now.toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-      });
+      this.date = now.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
       this.time = now.toLocaleTimeString();
+    },
+    async fetchArtworks() {
+      try {
+        const res = await fetch('/api/artworks');
+        const data = await res.json();
+        if (res.ok) {
+          this.artworks = (data.artworks || [])
+            .filter(a => a.category === this.category)
+            .map(a => ({
+              title: a.title,
+              image: (a.images && a.images.length
+                ? ((a.images[0].startsWith('http') || a.images[0].startsWith('/storage/')) ? a.images[0] : `/storage/${a.images[0]}`)
+                : '/images/placeholder.jpg'),
+              basePrice: Number(a.base_price),
+              priceRange: { min: Number(a.min_price ?? a.base_price), max: Number(a.base_price) },
+              description: a.description || '',
+              status: a.status || 'available',
+            }));
+        }
+      } catch (e) {
+        console.error('Failed to load artworks', e);
+      }
+    },
+    toggleMenu() { this.menuOpen = !this.menuOpen },
+    toggleFAQ() {
+      this.showFAQ = !this.showFAQ;
+      if (!this.showFAQ) {
+        this.faqSearchQuery = '';
+        this.filteredFAQs = [...this.faqs];
+      }
     },
     openModal(index) {
       this.selectedIndex = index;
@@ -431,59 +476,112 @@ export default {
       this.selectedIndex = null;
       this.quantity = 1;
       this.selectedSize = this.sizes.find(s => s.name === 'L');
+      this.showPaymentOptions = false;
+      this.showPreview = false;
+      this.paymentScreenshot = null;
+      this.paymentScreenshotPreview = null;
+      this.transactionId = '';
     },
-    increaseQuantity() {
-      this.quantity++;
+    openPreview() {
+      this.showPreview = true;
     },
-    decreaseQuantity() {
-      if (this.quantity > 1) this.quantity--;
-    },
-    selectSize(size) {
-      this.selectedSize = size;
-    },
-    addToCart() {
+    increaseQuantity() { this.quantity++ },
+    decreaseQuantity() { if (this.quantity > 1) this.quantity-- },
+    selectSize(size) { this.selectedSize = size },
+    addArtworkToCart() {
+      const isLoggedIn = localStorage.getItem('user_token') || document.cookie.includes('laravel_session');
+      if (!isLoggedIn) {
+        this.setPendingItem({
+          title: this.selectedArt.title,
+          image: this.selectedArt.image,
+          basePrice: this.selectedArt.basePrice,
+          minPrice: this.selectedArt.priceRange.min,
+          selectedSize: this.selectedSize.name,
+          quantity: this.quantity,
+          category: 'limited-editions'
+        });
+        this.closeModal();
+        window.location.href = '/?showLogin=true';
+        return;
+      }
+      this.addToCart({
+        title: this.selectedArt.title,
+        image: this.selectedArt.image,
+        basePrice: this.selectedArt.basePrice,
+        minPrice: this.selectedArt.priceRange.min,
+        selectedSize: this.selectedSize.name,
+        quantity: this.quantity,
+        category: 'limited-editions'
+      });
       alert(`Added ${this.quantity} of "${this.selectedArt.title}" (${this.selectedSize.name}) to your cart!`);
       this.closeModal();
     },
-    toggleSearch() {
-      this.showSearch = !this.showSearch;
-      this.showFilter = false;
-      if (this.showSearch) {
-        this.$nextTick(() => {
-          this.$refs.searchInput.focus();
-        });
-      } else {
-        this.searchQuery = '';
-      }
-    },
-    toggleFilter() {
-      this.showFilter = !this.showFilter;
-      this.showSearch = false;
-      if (!this.showFilter) {
-        this.selectedFilter = '';
-      }
-    },
-    applySearch() {
-      // Handled automatically by computed property
-    },
-    clearFilters() {
-      this.selectedFilter = '';
-      this.showFilter = false;
-    },
+    toggleSearch() { this.showSearch = !this.showSearch; this.showFilter = false; if (!this.showSearch) this.searchQuery = '' },
+    toggleFilter() { this.showFilter = !this.showFilter; this.showSearch = false; if (!this.showFilter) this.selectedFilter = '' },
+    clearFilters() { this.selectedFilter = ''; this.showFilter = false },
     filterFAQs() {
-      if (!this.faqSearchQuery) {
-        this.filteredFAQs = [...this.faqs]
-        return
+      if (!this.faqSearchQuery) { this.filteredFAQs = [...this.faqs]; return; }
+      const query = this.faqSearchQuery.toLowerCase();
+      this.filteredFAQs = this.faqs.filter(faq =>
+        faq.question.toLowerCase().includes(query) || faq.answer.toLowerCase().includes(query)
+      );
+    },
+    handlePaymentScreenshot(event) {
+      const file = event.target.files[0];
+      if (file) {
+        this.paymentScreenshot = file;
+        this.paymentScreenshotPreview = URL.createObjectURL(file);
       }
-      
-      const query = this.faqSearchQuery.toLowerCase()
-      this.filteredFAQs = this.faqs.filter(faq => 
-        faq.question.toLowerCase().includes(query) || 
-        faq.answer.toLowerCase().includes(query)
-      )
+    },
+    removePaymentScreenshot() {
+      this.paymentScreenshot = null;
+      this.paymentScreenshotPreview = null;
+    },
+    async submitPaymentProof() {
+      if (!this.paymentScreenshot) {
+        alert('Please upload a payment screenshot');
+        return;
+      }
+
+      if (!this.transactionId) {
+        alert('Please enter your transaction ID');
+        return;
+      }
+
+      if (!this.orderId) {
+        alert('Order ID is required.');
+        return;
+      }
+
+      const form = new FormData();
+      form.append('order_id', this.orderId);
+      form.append('transaction_id', this.transactionId);
+      form.append('screenshot', this.paymentScreenshot);
+
+      try {
+        const res = await fetch('http://127.0.0.1:8000/api/payment-proofs', {
+          method: 'POST',
+          body: form,
+          credentials: 'include'
+        });
+        let data = null;
+        try { data = await res.json(); } catch (_) { data = null; }
+        if (res.ok) {
+          alert('Payment proof submitted successfully! We will verify your payment and contact you shortly.');
+          this.showPaymentOptions = false;
+          this.paymentScreenshot = null;
+          this.paymentScreenshotPreview = null;
+          this.transactionId = '';
+          try { localStorage.setItem('last_order_id', String((data && data.payment_proof?.order_id) || this.orderId)); } catch (_) {}
+        } else {
+          alert((data && data.message) || 'Failed to submit payment proof');
+        }
+      } catch (e) {
+        console.error('Payment proof upload failed', e);
+        alert('An error occurred while submitting your payment proof.');
+      }
     }
-    
-  },
+  }
 }
 </script>
 
@@ -499,7 +597,7 @@ export default {
   height: auto;
 }
 
-.prints-for-fans {
+.limited-editions {
   padding: 2rem;
   background-color: white;
   color: #222;
@@ -738,7 +836,28 @@ export default {
 .sidebar-footer button:hover {
   background-color: #555;
 }
-
+/* Mobile view styles */
+@media (max-width: 768px) {
+  .datetime {
+    flex-direction: row;
+    gap: 0.5rem;
+  }
+  .sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 70%;
+  height: 100%;
+  background: white; /* Changed to solid white */
+  color: #222;
+  padding: 2rem 1.5rem;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 2px 0 10px rgba(0,0,0,0.1); /* Added subtle shadow for depth */
+}
+}
 /* Footer styles */
 .footer {
   background: rgb(218, 217, 217);
@@ -958,20 +1077,30 @@ export default {
   background-color: #333;
 }
 
-.purchase-options .apple-pay {
-  background-color: #000;
-}
-
-.purchase-options .apple-pay:hover {
-  background-color: #333;
-}
-
-.purchase-options .more-payments {
+.purchase-options .payment-options {
   background-color: #666;
 }
 
-.purchase-options .more-payments:hover {
+.purchase-options .payment-options:hover {
   background-color: #444;
+}
+
+.btn.view-preview {
+  background: #6c757d;
+  color: white;
+  border: none;
+  padding: 0.8rem 1.5rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: background-color 0.3s;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.btn.view-preview:hover {
+  background: #5a6268;
 }
 
 /* Related artworks placeholder */
@@ -991,6 +1120,157 @@ export default {
   right: 0;
 }
 
+/* Payment Options Modal */
+.payment-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0,0,0,0.7);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 3000;
+}
+
+.payment-modal-content {
+  background: white;
+  border-radius: 12px;
+  max-width: 600px;
+  width: 90%;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 2rem;
+  position: relative;
+  font-family: Arial, sans-serif;
+  color: #222;
+}
+
+.payment-modal-content h3 {
+  text-align: center;
+  margin-bottom: 1.5rem;
+  color: #333;
+}
+
+.payment-methods {
+  margin-bottom: 2rem;
+}
+
+.payment-method {
+  background: #f9f9f9;
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  border-left: 4px solid #333;
+}
+
+.payment-method h4 {
+  margin-top: 0;
+  color: #333;
+}
+
+.payment-method p {
+  margin: 0.5rem 0;
+}
+
+.payment-proof {
+  border-top: 1px solid #ddd;
+  padding-top: 1.5rem;
+}
+
+.payment-proof h4 {
+  margin-bottom: 1rem;
+  color: #333;
+}
+
+.upload-section {
+  margin-bottom: 1.5rem;
+}
+
+.upload-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  background: #f1f1f1;
+  border: 1px dashed #ccc;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.upload-label:hover {
+  background: #e1e1e1;
+}
+
+.file-input {
+  display: none;
+}
+
+.file-preview {
+  position: relative;
+  margin-top: 1rem;
+  display: inline-block;
+}
+
+.preview-image {
+  max-width: 200px;
+  max-height: 200px;
+  border-radius: 4px;
+  border: 1px solid #ddd;
+}
+
+.remove-btn {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  background: #ff4444;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.transaction-id {
+  margin-bottom: 1.5rem;
+}
+
+.transaction-id label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: bold;
+}
+
+.transaction-input {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 1rem;
+}
+
+.submit-payment {
+  background-color: #333;
+  color: white;
+  border: none;
+  padding: 0.75rem 1.5rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 1rem;
+  width: 100%;
+  transition: background-color 0.3s ease;
+}
+
+.submit-payment:hover {
+  background-color: #555;
+}
 
 /* FAQ Modal */
 .faq-modal-backdrop {
@@ -1025,6 +1305,7 @@ export default {
 .search-container2 {
   display: flex;
   margin-bottom: 1rem;
+
   width: 100%;
 }
 
@@ -1037,6 +1318,8 @@ export default {
   background: white;
   width: 100%; /* Takes full width of parent */
 }
+
+
 
 .search-icon {
   font-size: 1.2rem;
@@ -1063,12 +1346,7 @@ export default {
   margin-bottom: 0.4rem;
 }
 /* FAQ Icon */
-.footer-columns .footer-col .faq-icon {
-  display: flex;
-  flex-direction: column;
-  align-items: center; /* Centers both text and icon */
-  text-align: center;
-}
+
 .faq-icon {
   width: 40px;
   height: 40px;

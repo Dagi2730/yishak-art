@@ -42,10 +42,13 @@ class RegisteredUserController extends Controller
             'password' => Hash::make($request->password),
         ]);
 
+        // Fire email verification event
         event(new Registered($user));
 
+        // Log the user in, but require email verification before dashboard
         Auth::login($user);
 
-        return to_route('dashboard');
+        // Redirect user to verification prompt page
+        return to_route('verification.notice');
     }
 }

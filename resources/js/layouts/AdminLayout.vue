@@ -19,8 +19,16 @@ import Footer from '@/Components/Admin/Footer.vue';
 .admin-layout {
   display: flex;
   min-height: 100vh;
-  background-color: #f5f6fa;
+  background-color: var(--admin-bg, #f5f6fa);
   flex-direction: row;
+  /* Theme tokens */
+  --admin-bg: #f5f6fa;
+  --admin-surface: #ffffff;
+  --admin-border: #e7e9ee;
+  --admin-text: #1f2a37;
+  --admin-muted: #6b7280;
+  --admin-primary: #0d6efd;
+  --admin-shadow: 0 6px 18px rgba(16, 24, 40, 0.06);
 }
 
 /* Sidebar fixed width */
@@ -31,6 +39,7 @@ import Footer from '@/Components/Admin/Footer.vue';
   min-height: 100vh;
   box-sizing: border-box;
   overflow-y: auto;
+  background-color: var(--admin-bg);
 }
 
 /* Move footer outside main content and fix it */
@@ -48,5 +57,33 @@ import Footer from '@/Components/Admin/Footer.vue';
   z-index: 1000;
   color: #6c757d;
   font-size: 0.9rem;
+}
+
+/* Shared admin styles */
+:deep(.admin-heading) {
+  color: var(--admin-text);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+:deep(.admin-card) {
+  background-color: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: 0.75rem;
+  box-shadow: var(--admin-shadow);
+}
+
+:deep(.admin-muted) {
+  color: var(--admin-muted) !important;
+}
+
+:deep(.admin-btn-outline) {
+  color: var(--admin-primary);
+  border-color: var(--admin-primary);
+}
+:deep(.admin-btn-outline:hover) {
+  color: #fff;
+  background-color: var(--admin-primary);
+  border-color: var(--admin-primary);
 }
 </style>

@@ -1,688 +1,837 @@
 <template>
-  <div class="prints-for-fans">
-    <header class="header">
-      <div class="hamburger" v-if="!menuOpen" @click="toggleMenu">☰</div>
-    </header>
+    <div class="prints-for-fans">
+      <header class="header">
+        <div class="hamburger" v-if="!menuOpen" @click="toggleMenu">☰</div>
+      </header>
 
-    <!-- Sidebar Menu -->
-    <div v-if="menuOpen" class="sidebar">
-      <div class="close" @click="toggleMenu" style="color: black;">x</div>
+      <!-- Sidebar Menu -->
+      <div v-if="menuOpen" class="sidebar">
+        <div class="close" @click="toggleMenu" style="color: black;">x</div>
+        <div>
+          <img src="/images/logo.png" alt="Logo" class="logo-img" />
+        </div>
+        <ul class="sidebar-menu">
+          <li><Link href="/">Home</Link></li>
+          <li><Link href="/prints-for-fans">Prints For Fans</Link></li>
+          <li><Link href="/limited-editions">Limited Editions</Link></li>
+          <li><Link href="/originals">Originals</Link></li>
+          <li><Link href="/contact">Contact</Link></li>
+        </ul>
+      </div>
+
+      <!-- Logo -->
       <div>
         <img src="/images/logo.png" alt="Logo" class="logo-img" />
       </div>
-      <ul class="sidebar-menu">
-        <li><Link href="/">Home</Link></li>
-        <li><Link href="/prints-for-fans">Prints For Fans</Link></li>
-        <li><Link href="/limited-editions">Limited Editions</Link></li>
-        <li><Link href="/originals">Originals</Link></li>
-        <li><Link href="/contact">Contact</Link></li>
-      </ul>
-    </div>
 
-    <!-- Logo -->
-    <div>
-      <img src="/images/logo.png" alt="Logo" class="logo-img" />
-    </div>
-
-    <div class="datetime">
-      <p>{{ date }}<span>  |  </span>{{ time }}</p>
-    </div>
-
-    <!-- Search/Filter Bar -->
-    <div class="search-filter-bar">
-      <div class="search-container" :class="{ active: searchActive }">
-        <i class="fas fa-search" @click="toggleSearch"></i>
-        <input
-          v-if="searchActive"
-          v-model="searchQuery"
-          @input="applySearch"
-          placeholder="Search artworks..."
-          class="search-input"
-          ref="searchInput"
-        />
+      <div class="datetime">
+        <p>{{ date }}<span>  |  </span>{{ time }}</p>
       </div>
-      <div class="filter-container">
-        <i class="fas fa-filter" @click="toggleFilter"></i>
-        <div v-if="filterOpen" class="filter-dropdown">
-          <div class="filter-option">
-            <label>Price Range:</label>
-            <div class="price-range">
-              <input type="number" v-model="priceFilter.min" placeholder="Min" @input="applyFilters">
-              <span>to</span>
-              <input type="number" v-model="priceFilter.max" placeholder="Max" @input="applyFilters">
-            </div>
-          </div>
-          <div class="filter-option">
-            <label>Collection:</label>
-            <select v-model="collectionFilter" @change="applyFilters">
-              <option value="">All Collections</option>
-              <option v-for="section in sections" :key="section.title" :value="section.title">
-                {{ section.title }}
-              </option>
-            </select>
-          </div>
-          <button class="clear-filters" @click="clearFilters">Clear Filters</button>
-        </div>
-      </div>
-    </div>
 
-    <!-- Art Sections -->
-    <div class="content-container" v-for="(section, sectionIndex) in filteredSections" :key="section.title">
-      <div class="headline">{{ section.title }}</div>
-      <div class="artworks">
-        <div
-          class="art-card"
-          v-for="(art, index) in visibleArtworks(sectionIndex)"
-          :key="index"
-          @click="openModal(sectionIndex, index)"
-        >
-          <img :src="art.image" :alt="art.title" />
-          <h3>{{ art.title }}</h3>
-          <p v-if="section.title.toLowerCase() !== 'monolithic churche series'">
-            Price: Br
-            {{ art.priceRange.min.toLocaleString() }} - Br
-            {{ art.priceRange.max.toLocaleString() }} ETB
-          </p>
-        </div>
-      </div>
-      <button
-        class="explore-more"
-        @click="toggleExplore(sectionIndex)"
-        v-if="section.artworks.length > 3"
-      >
-        {{ expandedSections.includes(sectionIndex) ? 'Show Less' : 'Explore More' }}
-      </button>
-    </div>
-
-    <!-- Modal -->
-    <div v-if="modalOpen" class="modal-overlay" @click.self="closeModal">
-      <div class="modal-content">
-        <button class="modal-close" @click="closeModal">x</button>
-        <div class="modal-body">
-          <img
-            :src="selectedArt.image"
-            :alt="selectedArt.title"
-            class="modal-art-image"
+      <!-- Search/Filter Bar -->
+      <div class="search-filter-bar">
+        <div class="search-container" :class="{ active: searchActive }">
+          <i class="fas fa-search" @click="toggleSearch"></i>
+          <input
+            v-if="searchActive"
+            v-model="searchQuery"
+            @input="applySearch"
+            placeholder="Search artworks..."
+            class="search-input"
+            ref="searchInput"
           />
-          <h2>{{ selectedArt.title }}</h2>
-
-          <!-- Size Selector -->
-          <div class="size-selector">
-            <label>Sizes Available:</label>
-            <div class="sizes">
-              <button
-                v-for="size in sizes"
-                :key="size.name"
-                :class="{ selected: selectedSize.name === size.name }"
-                @click="selectSize(size)"
-              >
-                {{ size.name }}
-              </button>
+        </div>
+        <div class="filter-container">
+          <i class="fas fa-filter" @click="toggleFilter"></i>
+          <div v-if="filterOpen" class="filter-dropdown">
+            <div class="filter-option">
+              <label>Price Range:</label>
+              <div class="price-range">
+                <input type="number" v-model="priceFilter.min" placeholder="Min" @input="applyFilters">
+                <span>to</span>
+                <input type="number" v-model="priceFilter.max" placeholder="Max" @input="applyFilters">
+              </div>
             </div>
+            <div class="filter-option">
+              <label>Collection:</label>
+              <select v-model="collectionFilter" @change="applyFilters">
+                <option value="">All Collections</option>
+                <option v-for="section in sections" :key="section.title" :value="section.title">
+                  {{ section.title }}
+                </option>
+              </select>
+            </div>
+            <button class="clear-filters" @click="clearFilters">Clear Filters</button>
           </div>
+        </div>
+      </div>
 
-          <!-- Quantity & Pricing -->
-          <div class="quantity-pricing">
-            <label>Quantity:</label>
-            <div class="quantity-controls">
-              <button @click="decreaseQuantity">−</button>
-              <span>{{ quantity }}</span>
-              <button @click="increaseQuantity">+</button>
-            </div>
-            <p
-              class="price"
-              v-if="sections[selectedSectionIndex]?.title.toLowerCase() !== 'monolithic churche series'"
-            >
-              Total Price:
-              <strong>Br{{ formattedPrice }} ETB</strong>
+      <!-- Art Sections -->
+      <div class="content-container" v-for="(section, sectionIndex) in filteredSections" :key="section.title">
+        <div class="headline">{{ section.title }}</div>
+        <div class="artworks">
+          <div
+            class="art-card"
+            v-for="(art, index) in visibleArtworks(sectionIndex)"
+            :key="index"
+            @click="openModal(sectionIndex, index)"
+          >
+            <img :src="art.image" :alt="art.title" />
+            <h3>{{ art.title }}</h3>
+            <p v-if="section.title.toLowerCase() !== 'monolithic church series'">
+              Price: Br
+              {{ art.priceRange.min.toLocaleString() }} - Br
+              {{ art.priceRange.max.toLocaleString() }} ETB
             </p>
           </div>
+        </div>
+        <button
+          class="explore-more"
+          @click="toggleExplore(sectionIndex)"
+          v-if="section.artworks.length > 3"
+        >
+          {{ expandedSections.includes(sectionIndex) ? 'Show Less' : 'Explore More' }}
+        </button>
+      </div>
 
-          <!-- Purchase Options -->
-          <div class="purchase-options">
-            <button class="btn add-cart" @click="addToCart">🛒 Add to Cart</button>
+      <!-- Modal -->
+      <div v-if="modalOpen" class="modal-overlay" @click.self="closeModal">
+        <div class="modal-content">
+          <button class="modal-close" @click="closeModal">x</button>
+          <div class="modal-body">
+            <img
+              :src="selectedArt.image"
+              :alt="selectedArt.title"
+              class="modal-art-image"
+            />
+            <h2>{{ selectedArt.title }}</h2>
 
-            <template v-if="sections[selectedSectionIndex]?.title.toLowerCase() === 'monolithic churche series'">
-              <button class="btn add-cart" @click="toggleRequestSection">
+            <!-- Size Selector -->
+            <div class="size-selector">
+              <label>Sizes Available:</label>
+              <div class="sizes">
+                <button
+                  v-for="size in sizes"
+                  :key="size.name"
+                  :class="{ selected: selectedSize.name === size.name }"
+                  @click="selectSize(size)"
+                >
+                  {{ size.name }}
+                </button>
+              </div>
+            </div>
+
+            <!-- Quantity & Pricing -->
+            <div class="quantity-pricing">
+              <label>Quantity:</label>
+              <div class="quantity-controls">
+                <button @click="decreaseQuantity">−</button>
+                <span>{{ quantity }}</span>
+                <button @click="increaseQuantity">+</button>
+              </div>
+              <p
+                class="price"
+                v-if="sections[selectedSectionIndex]?.title.toLowerCase() !== 'monolithic church series'"
+              >
+                Total Price:
+                <strong>Br{{ formattedPrice }} ETB</strong>
+              </p>
+            </div>
+
+            <!-- Purchase Options -->
+            <div class="purchase-options">
+              <!-- Only show Add to Cart for non-Monolithic Church items -->
+              <button
+                v-if="sections[selectedSectionIndex]?.title.toLowerCase() !== 'monolithic church series'"
+                class="btn add-cart"
+                @click="addArtworkToCart"
+              >
+                🛒 Add to Cart
+              </button>
+
+              <!-- Show Request Price button for Monolithic Church items -->
+              <button
+                v-if="sections[selectedSectionIndex]?.title.toLowerCase() === 'monolithic church series'"
+                class="btn add-cart"
+                @click="toggleRequestSection"
+              >
                 📩 Request Price
               </button>
-            </template>
 
-            <template v-else>
-              <button class="btn apple-pay">🍏 Buy with Apple Pay</button>
-              <button class="btn more-payments">More Payment Options</button>
-            </template>
-          </div>
+              <!-- Preview button for all items -->
+              <button class="btn view-preview" @click="openPreview">
+                <i class="fas fa-eye"></i> Preview on Wall
+              </button>
+            </div>
 
-          <!-- Request Price form -->
-          <div
-            v-if="requestSectionOpen && sections[selectedSectionIndex]?.title.toLowerCase() === 'monolithic churche series'"
-            class="request-section"
-          >
-            <p class="request-intro">
-              Select your preferred contact method, then fill your info.
-            </p>
-            <div class="social-checkboxes">
-              <label
-                v-for="(option, idx) in socialOptions"
-                :key="option.name"
-                class="social-option"
-                :class="{ selected: selectedContactIndex === idx }"
-              >
+            <!-- Payment Options Modal -->
+            <div v-if="showPaymentOptions" class="payment-modal-overlay" @click.self="showPaymentOptions = false">
+              <div class="payment-modal-content">
+                <button class="modal-close" @click="showPaymentOptions = false" aria-label="Close modal">✖</button>
+                <h3>Ethiopian Payment Options</h3>
+
+                <div class="payment-methods">
+                  <div class="payment-method">
+                    <h4>Bank Transfer</h4>
+                    <p><strong>Bank:</strong> Commercial Bank of Ethiopia</p>
+                    <p><strong>Account Name:</strong> Yishak Art Gallery</p>
+                    <p><strong>Account Number:</strong> 1000 2345 6789</p>
+                  </div>
+
+                  <div class="payment-method">
+                    <h4>TeleBirr</h4>
+                    <p><strong>Phone Number:</strong> +251 911 123 456</p>
+                    <p><strong>Name:</strong> Yishak Art</p>
+                  </div>
+
+                  <div class="payment-method">
+                    <h4>CBE Birr</h4>
+                    <p><strong>Phone Number:</strong> +251 911 123 456</p>
+                    <p><strong>Name:</strong> Yishak Art Gallery</p>
+                  </div>
+                </div>
+
+                <div class="payment-proof">
+                  <h4>Upload Payment Proof</h4>
+                  <div class="upload-section">
+                    <label for="payment-screenshot" class="upload-label">
+                      <i class="fas fa-cloud-upload-alt"></i>
+                      <span>Upload Screenshot</span>
+                      <input
+                        type="file"
+                        id="payment-screenshot"
+                        accept="image/*"
+                        @change="handlePaymentScreenshot"
+                        class="file-input"
+                      />
+                    </label>
+                    <div v-if="paymentScreenshot" class="file-preview">
+                      <img :src="paymentScreenshotPreview" alt="Payment proof" class="preview-image" />
+                      <button @click="removePaymentScreenshot" class="remove-btn">×</button>
+                    </div>
+                  </div>
+
+                  <div class="transaction-id">
+                    <label for="order-id">Order ID:</label>
+                    <input
+                      type="text"
+                      id="order-id"
+                      v-model="orderId"
+                      placeholder="Your Order ID (auto-filled after placing order)"
+                      class="transaction-input"
+                    />
+                  </div>
+                  <div class="transaction-id">
+                    <label for="transaction-id">Transaction ID:</label>
+                    <input
+                      type="text"
+                      id="transaction-id"
+                      v-model="transactionId"
+                      placeholder="Enter your transaction ID"
+                      class="transaction-input"
+                    />
+                  </div>
+
+                  <button class="btn submit-payment" @click="submitPaymentProof">Submit Payment Proof</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Request Price form -->
+            <div
+              v-if="requestSectionOpen"
+              class="request-section"
+            >
+              <div class="contact-user-fields">
+                <label class="field-label">Your Name (optional)</label>
                 <input
-                  type="radio"
-                  name="contactMethod"
-                  :value="idx"
-                  v-model="selectedContactIndex"
+                  type="text"
+                  v-model="userName"
+                  placeholder="Enter your name"
+                  class="input-field"
                 />
-                <span class="checkbox-box" :class="{ checked: selectedContactIndex === idx }"></span>
-                <i :class="option.icon"></i>
-              </label>
+
+                <label class="field-label">Your Email (preferred)</label>
+                <input
+                  type="email"
+                  v-model="userEmail"
+                  placeholder="Enter your email address"
+                  class="input-field"
+                />
+              </div>
+
+              <p class="request-intro">
+                Select your preferred contact method, then fill your info.
+              </p>
+              <div class="social-checkboxes">
+                <label
+                  v-for="(option, idx) in socialOptions"
+                  :key="option.name"
+                  class="social-option"
+                  :class="{ selected: selectedContactIndex === idx }"
+                >
+                  <input
+                    type="radio"
+                    name="contactMethod"
+                    :value="idx"
+                    v-model="selectedContactIndex"
+                  />
+                  <span class="checkbox-box" :class="{ checked: selectedContactIndex === idx }"></span>
+                  <i :class="option.icon"></i>
+                </label>
+              </div>
+
+              <div v-if="selectedContactIndex !== null" class="contact-inputs">
+                <p class="platform-title">{{ socialOptions[selectedContactIndex].name }} details:</p>
+                <input
+                  v-if="socialOptions[selectedContactIndex].name === 'Email'"
+                  type="email"
+                  v-model="socialOptions[selectedContactIndex].email"
+                  placeholder="Enter your email address"
+                  class="input-field"
+                  required
+                />
+                <input
+                  v-else
+                  type="text"
+                  v-model="socialOptions[selectedContactIndex].username"
+                  placeholder="Enter your username / handle"
+                  class="input-field"
+                  required
+                />
+              </div>
+
+              <div class="request-submit-wrap">
+                <button class="btn request-submit" @click="submitRequest">Request Price</button>
+              </div>
             </div>
 
-            <div v-if="selectedContactIndex !== null" class="contact-inputs">
-              <p class="platform-title">{{ socialOptions[selectedContactIndex].name }} details:</p>
+            <!-- Related artworks placeholder -->
+            <div class="related-artworks">
+              <h3>Other Artworks in this Collection</h3>
+              <p>Coming soon...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FAQ Modal -->
+      <div v-if="showFAQ" class="faq-modal-backdrop" @click.self="toggleFAQ">
+        <div class="faq-card">
+          <h3>Frequently Asked Questions</h3>
+
+          <!-- Functional Search Bar -->
+          <div class="search-container2">
+            <div class="search-bar2">
+              <i class="bi bi-search search-icon"></i>
               <input
-                v-if="socialOptions[selectedContactIndex].name === 'Email'"
-                type="email"
-                v-model="socialOptions[selectedContactIndex].email"
-                placeholder="Enter your email address"
-                class="input-field"
-              />
-              <input
-                v-else
                 type="text"
-                v-model="socialOptions[selectedContactIndex].username"
-                placeholder="Enter your username / handle"
-                class="input-field"
+                class="search-input"
+                placeholder="search with keyword..."
+                v-model="faqSearchQuery"
+                @input="filterFAQs"
               />
             </div>
+          </div>
 
-            <div class="request-submit-wrap">
-              <button class="btn request-submit" @click="submitRequest">Request Price</button>
+          <!-- Display filtered FAQs or all FAQs if no search -->
+          <div v-if="filteredFAQs.length > 0">
+            <div v-for="(faq, index) in filteredFAQs" :key="index" class="faq-item">
+              <strong>{{ faq.question }}</strong>
+              <p>{{ faq.answer }}</p>
+            </div>
+          </div>
+          <div v-else-if="faqSearchQuery">
+            <p class="no-results">No matching FAQs found.</p>
+          </div>
+          <div v-else>
+            <div class="faq-item">
+              <strong>Can I contact you directly about the artwork I want?</strong>
+              <p>Yes, you can directly contact me through one of the contact addresses listed below in the website.</p>
+            </div>
+
+            <div class="faq-item">
+              <strong>Do you ship your works globally?</strong>
+              <p>Yes I do, via DHL or other options. And depending on your location you will cover the shipping cost.</p>
+            </div>
+
+            <div class="faq-item">
+              <strong>How am I able to receive the artwork/print after I make the payment?</strong>
+              <p>After you finish the payment process we will ask you to give us your contact information, & we will let you know that through the address you gave us.</p>
+            </div>
+
+            <div class="faq-item">
+              <strong>What are the dispatch policies?</strong>
+              <p>Items up to 42cm on the long edge (A3 size) are sent flat in an envelope, while anything larger is shipped/sent rolled in a tube. This policy helps ensure that items are shipped in the most appropriate and safe manner based on their size and destination.</p>
+            </div>
+
+            <div class="faq-item">
+              <strong>Are the prints archival?</strong>
+              <p>My fine art prints are designed to last, and are only printed on archival fine art papers using processes that maintain the details of my work. The print holds the highest details that are contained in the image. So you will not be disappointed.</p>
+            </div>
+
+            <div class="faq-item">
+              <strong>What is the policy on returns?</strong>
+              <p>We cannot accept returns. However if your artwork/print is damaged in transit, or in the very unlikely event that it arrives with a defect, we will replace it.</p>
             </div>
           </div>
 
-          <!-- Related artworks placeholder -->
-          <div class="related-artworks">
-            <h3>Other Artworks in this Collection</h3>
-            <p>Coming soon...</p>
-          </div>
+          <button class="btn btn-secondary mt-3" @click="toggleFAQ">Close</button>
         </div>
       </div>
+
+      <!-- Footer -->
+      <footer class="footer">
+        <div class="footer-columns">
+          <div class="footer-col">
+            <h4>Yishak Art Gallery</h4>
+            <p><i class="fas fa-map-marker-alt"></i> Addis Ababa, Ethiopia</p>
+            <p>Artist & Creative Studio</p>
+            <!-- FAQ Icon -->
+            <p class="faq-link" @click="toggleFAQ"><i class="bi bi-question-circle"></i> FAQ</p>
+          </div>
+
+          <div class="footer-col">
+            <h4>Explore</h4>
+            <ul>
+              <li><Link href="/">Home</Link></li>
+              <li><Link href="/prints-for-fans">Prints For Fans</Link></li>
+              <li><Link href="/limited-editions">Limited Editions</Link></li>
+              <li><Link href="/originals">Originals</Link></li>
+              <li><Link href="/contact">Contact</Link></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h4>Contact</h4>
+            <p><i class="fas fa-envelope"></i> contact@yishakart.com</p>
+            <p><i class="fas fa-phone-alt"></i> +251 911 123 456</p>
+            <div class="social-icons">
+              <a href="https://instagram.com/yishak_art" target="_blank" aria-label="Instagram">
+                <i class="fab fa-instagram"></i>
+              </a>
+              <a href="https://tiktok.com/@yishak_art" target="_blank" aria-label="TikTok">
+                <i class="fab fa-tiktok"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <p>©2025 Omishtu-Joy | All rights reserved</p>
+        </div>
+      </footer>
     </div>
 
-    <!-- FAQ Modal -->
-    <div v-if="showFAQ" class="faq-modal-backdrop" @click.self="toggleFAQ">
-      <div class="faq-card">
-        <h3>Frequently Asked Questions</h3>
-        
-        <!-- Functional Search Bar -->
-        <div class="search-container2">
-          <div class="search-bar2">
-            <i class="bi bi-search search-icon"></i>
-            <input
-              type="text"
-              class="search-input"
-              placeholder="search with keyword..."
-              v-model="faqSearchQuery"
-              @input="filterFAQs"
-            />
-          </div>
-        </div>
+    <!-- Artwork Preview Modal -->
+    <ArtworkPreviewModal
+      :show="showPreview"
+      :imageUrl="selectedArt?.image"
+      :title="selectedArt?.title"
+      @close="showPreview = false"
+    />
+  </template>
 
-        <!-- Display filtered FAQs or all FAQs if no search -->
-        <div v-if="filteredFAQs.length > 0">
-          <div v-for="(faq, index) in filteredFAQs" :key="index" class="faq-item">
-            <strong>{{ faq.question }}</strong>
-            <p>{{ faq.answer }}</p>
-          </div>
-        </div>
-        <div v-else-if="faqSearchQuery">
-          <p class="no-results">No matching FAQs found.</p>
-        </div>
-        <div v-else>
-          <div class="faq-item">
-            <strong>Can I contact you directly about the artwork I want?</strong>
-            <p>Yes, you can directly contact me through one of the contact addresses listed below in the website.</p>
-          </div>
+  <script>
+  import { Link } from '@inertiajs/vue3';
+  import { useCart } from '@/composables/useCart';
+  import ArtworkPreviewModal from '@/components/ArtworkPreviewModal.vue';
 
-          <div class="faq-item">
-            <strong>Do you ship your works globally?</strong>
-            <p>Yes I do, via DHL or other options. And depending on your location you will cover the shipping cost.</p>
-          </div>
-
-          <div class="faq-item">
-            <strong>How am I able to receive the artwork/print after I make the payment?</strong>
-            <p>After you finish the payment process we will ask you to give us your contact information, & we will let you know that through the address you gave us.</p>
-          </div>
-
-          <div class="faq-item">
-            <strong>What are the dispatch policies?</strong>
-            <p>Items up to 42cm on the long edge (A3 size) are sent flat in an envelope, while anything larger is shipped/sent rolled in a tube. This policy helps ensure that items are shipped in the most appropriate and safe manner based on their size and destination.</p>
-          </div>
-
-          <div class="faq-item">
-            <strong>Are the prints archival?</strong>
-            <p>My fine art prints are designed to last, and are only printed on archival fine art papers using processes that maintain the details of my work. The print holds the highest details that are contained in the image. So you will not be disappointed.</p>
-          </div>
-
-          <div class="faq-item">
-            <strong>What is the policy on returns?</strong>
-            <p>We cannot accept returns. However if your artwork/print is damaged in transit, or in the very unlikely event that it arrives with a defect, we will replace it.</p>
-          </div>
-        </div>
-
-        <button class="btn btn-secondary mt-3" @click="toggleFAQ">Close</button>
-      </div>
-    </div>
-
-    <!-- Footer -->
-    <footer class="footer">
-      <div class="footer-columns">
-        <div class="footer-col">
-          <h4>Yishak Art Gallery</h4>
-          <p><i class="fas fa-map-marker-alt"></i> Addis Ababa, Ethiopia</p>
-          <p>Artist & Creative Studio</p>
-          <!-- FAQ Icon -->
-          <p class="faq-link" @click="toggleFAQ"><i class="bi bi-question-circle"></i> FAQ</p>
-        </div>
-
-        <div class="footer-col">
-          <h4>Explore</h4>
-          <ul>
-            <li><Link href="/">Home</Link></li>
-            <li><Link href="/prints-for-fans">Prints For Fans</Link></li>
-            <li><Link href="/limited-editions">Limited Editions</Link></li>
-            <li><Link href="/originals">Originals</Link></li>
-            <li><Link href="/contact">Contact</Link></li>
-          </ul>
-        </div>
-
-        <div class="footer-col">
-          <h4>Contact</h4>
-          <p><i class="fas fa-envelope"></i> contact@yishakart.com</p>
-          <p><i class="fas fa-phone-alt"></i> +251 911 123 456</p>
-          <div class="social-icons">
-            <a href="https://instagram.com/yishak_art" target="_blank" aria-label="Instagram">
-              <i class="fab fa-instagram"></i>
-            </a>
-            <a href="https://tiktok.com/@yishak_art" target="_blank" aria-label="TikTok">
-              <i class="fab fa-tiktok"></i>
-            </a>
-          </div>
-        </div>
-      </div>
-
-      <div class="footer-bottom">
-        <p>©2025 Omishtu-Joy | All rights reserved</p>
-      </div>
-    </footer>
-  </div>
-</template>
-
-<script>
-import { Link } from '@inertiajs/inertia-vue3';
-export default {
-  components: { Link },
-  data() {
-    return {
-      menuOpen: false,
-      modalOpen: false,
-      showFAQ: false,
-      selectedSectionIndex: null,
-      selectedIndex: null,
-      quantity: 1,
-      requestSectionOpen: false,
-      selectedContactIndex: null,
-
-      // Search functionality
-      searchActive: false,
-      searchQuery: '',
-
-      // Filter functionality
-      filterOpen: false,
-      priceFilter: {
-        min: null,
-        max: null
-      },
-      collectionFilter: '',
-
-      sizes: [
-        { name: 'S', priceMultiplier: 0.4 },
-        { name: 'M', priceMultiplier: 0.7 },
-        { name: 'L', priceMultiplier: 1 },
-      ],
-      selectedSize: { name: 'L', priceMultiplier: 1 },
-      expandedSections: [],
-      sections: [
-        {
-          title: 'Live sketches of strangers',
-          artworks: Array(4).fill(0).map((_, i) => ({
-            title: `Portrait ${i + 1}`,
-            image: '/images/placeholder.jpg',
-            priceRange: { min: 50000, max: 134384 },
-            basePrice: 134384,
-          })),
-        },
-        {
-          title: 'Live sketches of bulidings or monuments',
-          artworks: Array(4).fill(0).map((_, i) => ({
-            title: `Landscape ${i + 1}`,
-            image: '/images/placeholder.jpg',
-            priceRange: { min: 50000, max: 134384 },
-            basePrice: 134384,
-          })),
-        },
-        {
-          title: 'monolithic churche series',
-          artworks: Array(4).fill(0).map((_, i) => ({
-            title: `Church Art ${i + 1}`,
-            image: '/images/placeholder.jpg',
-            priceRange: { min: 50000, max: 134384 },
-            basePrice: 134384,
-          })),
-        },
-      ],
-      originalSections: [], // We'll store the original data here for resetting filters
-
-      socialOptions: [
-        { name: 'Email', icon: 'bi bi-envelope-fill', username: '', email: '' },
-        { name: 'WhatsApp', icon: 'bi bi-whatsapp', username: '', email: '' },
-        { name: 'Telegram', icon: 'bi bi-telegram', username: '', email: '' },
-        { name: 'Instagram', icon: 'bi bi-instagram', username: '', email: '' }
-      ],
-
-      date: '',
-      time: '',
-
-      // FAQ data
-      faqs: [
-        {
-          question: 'Can I contact you directly about the artwork I want?',
-          answer: 'Yes, you can directly contact me through one of the contact addresses listed below in the website.'
-        },
-        {
-          question: 'Do you ship your works globally?',
-          answer: 'Yes I do, via DHL or other options. And depending on your location you will cover the shipping cost.'
-        },
-        {
-          question: 'How am I able to receive the artwork/print after I make the payment?',
-          answer: 'After you finish the payment process we will ask you to give us your contact information, & we will let you know that through the address you gave us.'
-        },
-        {
-          question: 'What are the dispatch policies?',
-          answer: 'Items up to 42cm on the long edge (A3 size) are sent flat in an envelope, while anything larger is shipped/sent rolled in a tube. This policy helps ensure that items are shipped in the most appropriate and safe manner based on their size and destination.'
-        },
-        {
-          question: 'Are the prints archival?',
-          answer: 'My fine art prints are designed to last, and are only printed on archival fine art papers using processes that maintain the details of my work. The print holds the highest details that are contained in the image. So you will not be disappointed.'
-        },
-        {
-          question: 'What is the policy on returns?',
-          answer: 'We cannot accept returns. However if your artwork/print is damaged in transit, or in the very unlikely event that it arrives with a defect, we will replace it.'
-        }
-      ],
-      filteredFAQs: [],
-      faqSearchQuery: ''
-    };
-  },
-
-  computed: {
-    selectedArt() {
-      if (this.selectedSectionIndex === null || this.selectedIndex === null) return {};
-      return this.sections[this.selectedSectionIndex].artworks[this.selectedIndex];
+  export default {
+    components: { Link, ArtworkPreviewModal },
+    setup() {
+      const cart = useCart();
+      return { ...cart };
     },
+    data() {
+      return {
+        menuOpen: false,
+        modalOpen: false,
+        showFAQ: false,
+        selectedSectionIndex: null,
+        selectedIndex: null,
+        quantity: 1,
+        requestSectionOpen: false,
+        showPaymentOptions: false,
+        showPreview: false,
+        selectedContactIndex: null,
+        paymentScreenshot: null,
+        paymentScreenshotPreview: null,
+        transactionId: '',
+        orderId: localStorage.getItem('last_order_id') || '',
 
-    formattedPrice() {
-      if (!this.selectedArt.basePrice) return '0.00';
-      const total = this.quantity * this.selectedArt.basePrice * this.selectedSize.priceMultiplier;
-      return total.toLocaleString('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      });
-    },
+        // User info for price request
+        userName: '',
+        userEmail: '',
+        notes: '',
+        requestedPrice: null, // for price request
 
-    // Filtered sections based on search and filter criteria
-    filteredSections() {
-      if (!this.searchQuery && !this.priceFilter.min && !this.priceFilter.max && !this.collectionFilter) {
-        return this.sections;
-      }
+        // Search functionality
+        searchActive: false,
+        searchQuery: '',
 
-      return this.sections.map(section => {
-        // Filter artworks based on search and price range
-        const filteredArtworks = section.artworks.filter(art => {
-          // Search by title
-          const matchesSearch = !this.searchQuery ||
-            art.title.toLowerCase().includes(this.searchQuery.toLowerCase());
+        // Filter functionality
+        filterOpen: false,
+        priceFilter: { min: null, max: null },
+        collectionFilter: '',
 
-          // Filter by price range
-          const matchesPrice = (!this.priceFilter.min || art.priceRange.min >= this.priceFilter.min) &&
-                             (!this.priceFilter.max || art.priceRange.max <= this.priceFilter.max);
+        sizes: [
+          { name: 'S', priceMultiplier: 0.4 },
+          { name: 'M', priceMultiplier: 0.7 },
+          { name: 'L', priceMultiplier: 1 },
+        ],
+        selectedSize: { name: 'L', priceMultiplier: 1 },
+        expandedSections: [],
+        sections: [
+          { title: 'Live sketches of strangers', artworks: [] },
+          { title: 'Live sketches of buildings or monuments', artworks: [] },
+          { title: 'Monolithic church series', artworks: [] },
+        ],
+        originalSections: [],
 
-          return matchesSearch && matchesPrice;
-        });
+        socialOptions: [
+          { name: 'Email', icon: 'bi bi-envelope-fill', username: '', email: '' },
+          { name: 'WhatsApp', icon: 'bi bi-whatsapp', username: '', email: '' },
+          { name: 'Telegram', icon: 'bi bi-telegram', username: '', email: '' },
+          { name: 'Instagram', icon: 'bi bi-instagram', username: '', email: '' },
+        ],
 
-        // Filter by collection if specified
-        const matchesCollection = !this.collectionFilter ||
-          section.title === this.collectionFilter;
+        date: '',
+        time: '',
 
-        // Only include section if it has matching artworks and matches collection filter
-        if (matchesCollection && filteredArtworks.length > 0) {
-          return {
-            ...section,
-            artworks: filteredArtworks
-          };
-        }
-        return null;
-      }).filter(section => section !== null);
-    }
-  },
-
-  methods: {
-    toggleMenu() {
-      this.menuOpen = !this.menuOpen;
-    },
-    
-    toggleFAQ() {
-      this.showFAQ = !this.showFAQ;
-      if (!this.showFAQ) {
-        this.faqSearchQuery = '';
-        this.filteredFAQs = [...this.faqs];
-      }
-    },
-    
-    filterFAQs() {
-      if (!this.faqSearchQuery) {
-        this.filteredFAQs = [...this.faqs];
-        return;
-      }
-      
-      const query = this.faqSearchQuery.toLowerCase();
-      this.filteredFAQs = this.faqs.filter(faq => 
-        faq.question.toLowerCase().includes(query) || 
-        faq.answer.toLowerCase().includes(query)
-      );
-    },
-
-    toggleExplore(sectionIndex) {
-      if (this.expandedSections.includes(sectionIndex)) {
-        this.expandedSections = this.expandedSections.filter((i) => i !== sectionIndex);
-      } else {
-        this.expandedSections.push(sectionIndex);
-      }
-    },
-
-    visibleArtworks(sectionIndex) {
-      const section = this.filteredSections[sectionIndex];
-      return this.expandedSections.includes(sectionIndex)
-        ? section.artworks
-        : section.artworks.slice(0, 3);
-    },
-
-    openModal(sectionIndex, index) {
-      this.selectedSectionIndex = sectionIndex;
-      this.selectedIndex = index;
-      this.quantity = 1;
-      this.selectedSize = this.sizes.find((s) => s.name === 'L');
-      this.modalOpen = true;
-      this.menuOpen = false;
-      this.requestSectionOpen = false;
-      this.selectedContactIndex = null;
-      this.socialOptions.forEach(o => {
-        o.username = '';
-        o.email = '';
-      });
-    },
-
-    closeModal() {
-      this.modalOpen = false;
-      this.selectedSectionIndex = null;
-      this.selectedIndex = null;
-      this.quantity = 1;
-      this.selectedSize = this.sizes.find((s) => s.name === 'L');
-      this.requestSectionOpen = false;
-      this.selectedContactIndex = null;
-      this.socialOptions.forEach(o => {
-        o.username = '';
-        o.email = '';
-      });
-    },
-
-    increaseQuantity() {
-      this.quantity++;
-    },
-
-    decreaseQuantity() {
-      if (this.quantity > 1) this.quantity--;
-    },
-
-    selectSize(size) {
-      this.selectedSize = size;
-    },
-
-    toggleRequestSection() {
-      this.requestSectionOpen = !this.requestSectionOpen;
-      if (!this.requestSectionOpen) {
-        this.selectedContactIndex = null;
-        this.socialOptions.forEach(o => {
-          o.username = '';
-          o.email = '';
-        });
-      }
-    },
-
-    addToCart() {
-      console.log('Added to cart:', {
-        artwork: this.selectedArt,
-        quantity: this.quantity,
-        size: this.selectedSize,
-      });
-      this.closeModal();
-    },
-    
-
-    updateDateTime() {
-      const now = new Date();
-      this.date = now.toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      });
-      this.time = now.toLocaleTimeString('en-US', {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-      });
-    },
-
-    submitRequest() {
-      if (this.selectedContactIndex === null) {
-        alert('Please select a contact method.');
-        return;
-      }
-      const selected = this.socialOptions[this.selectedContactIndex];
-
-      if (selected.name === 'Email' && !selected.email) {
-        alert('Please enter your email address.');
-        return;
-      }
-      if (selected.name !== 'Email' && !selected.username) {
-        alert(`Please enter your ${selected.name} username or handle.`);
-        return;
-      }
-
-      const payload = {
-        artwork: (this.selectedArt && this.selectedArt.title) || null,
-        platform: {
-          name: selected.name,
-          username: selected.username,
-          email: selected.email,
-        },
+        faqs: [
+          { question: 'Can I contact you directly about the artwork I want?', answer: 'Yes, you can directly contact me through one of the contact addresses listed below in the website.' },
+          { question: 'Do you ship your works globally?', answer: 'Yes I do, via DHL or other options. And depending on your location you will cover the shipping cost.' },
+          { question: 'How am I able to receive the artwork/print after I make the payment?', answer: 'After you finish the payment process we will ask you to give us your contact information, & we will let you know that through the address you gave us.' },
+          { question: 'What are the dispatch policies?', answer: 'Items up to 42cm on the long edge (A3 size) are sent flat in an envelope, while anything larger is shipped/sent rolled in a tube. This policy helps ensure that items are shipped in the most appropriate and safe manner based on their size and destination.' },
+          { question: 'Are the prints archival?', answer: 'My fine art prints are designed to last, and are only printed on archival fine art papers using processes that maintain the details of my work. The print holds the highest details that are contained in the image. So you will not be disappointed.' },
+          { question: 'What is the policy on returns?', answer: 'We cannot accept returns. However if your artwork/print is damaged in transit, or in the very unlikely event that it arrives with a defect, we will replace it.' }
+        ],
+        filteredFAQs: [],
+        faqSearchQuery: '',
       };
-
-      console.log('Request Price payload:', payload);
-
-      this.socialOptions.forEach(o => {
-        o.username = '';
-        o.email = '';
-      });
-      this.selectedContactIndex = null;
-      this.requestSectionOpen = false;
-
-      alert('Your request has been sent. Thank you!');
     },
 
-    // Search methods
-    toggleSearch() {
-      this.searchActive = !this.searchActive;
-      if (this.searchActive) {
-        this.$nextTick(() => {
-          this.$refs.searchInput.focus();
-        });
-      } else {
-        this.searchQuery = '';
-        this.applySearch();
+    computed: {
+      selectedArt() {
+        if (this.selectedSectionIndex === null || this.selectedIndex === null) return {};
+        return this.sections[this.selectedSectionIndex].artworks[this.selectedIndex];
+      },
+
+      formattedPrice() {
+        if (!this.selectedArt.basePrice) return '0.00';
+        const total = this.quantity * this.selectedArt.basePrice * this.selectedSize.priceMultiplier;
+        return total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      },
+
+      filteredSections() {
+        if (!this.searchQuery && !this.priceFilter.min && !this.priceFilter.max && !this.collectionFilter) {
+          return this.sections;
+        }
+
+        return this.sections.map(section => {
+          const filteredArtworks = section.artworks.filter(art => {
+            const matchesSearch = !this.searchQuery || art.title.toLowerCase().includes(this.searchQuery.toLowerCase());
+            const matchesPrice = (!this.priceFilter.min || art.priceRange.min >= this.priceFilter.min) &&
+                                 (!this.priceFilter.max || art.priceRange.max <= this.priceFilter.max);
+            return matchesSearch && matchesPrice;
+          });
+
+          const matchesCollection = !this.collectionFilter || section.title === this.collectionFilter;
+          if (matchesCollection && filteredArtworks.length > 0) {
+            return { ...section, artworks: filteredArtworks };
+          }
+          return null;
+        }).filter(section => section !== null);
       }
     },
 
-    applySearch() {
-      // The filteredSections computed property will automatically update
-      this.filterOpen = false;
+    methods: {
+      async fetchArtworks() {
+        try {
+          const response = await fetch('/api/artworks');
+          const data = await response.json();
+          if (response.ok) {
+            const originalsArtworks = data.artworks.filter(a => a.category === 'originals');
+
+            this.sections.forEach(section => {
+              let subcategoryValue = '';
+              switch (section.title) {
+                case 'Live sketches of strangers': subcategoryValue = 'live-sketches-strangers'; break;
+                case 'Live sketches of buildings or monuments': subcategoryValue = 'live-sketches-buildings'; break;
+                case 'Monolithic church series': subcategoryValue = 'monolithic-church-series'; break;
+              }
+
+              section.artworks = originalsArtworks.filter(a => a.subcategory === subcategoryValue)
+                .map(a => ({
+                  title: a.title,
+                  image: a.images && a.images.length > 0
+                    ? ((a.images[0].startsWith('http') || a.images[0].startsWith('/storage/')) ? a.images[0] : `/storage/${a.images[0]}`)
+                    : '/images/placeholder.jpg',
+                  priceRange: { min: a.min_price || a.base_price, max: a.base_price },
+                  basePrice: a.base_price,
+                  description: a.description || '',
+                  sizes: a.sizes || []
+                }));
+            });
+
+            this.originalSections = JSON.parse(JSON.stringify(this.sections));
+          } else {
+            console.error('Failed to fetch artworks:', data.message);
+          }
+        } catch (err) {
+          console.error('Error fetching artworks:', err);
+        }
+      },
+
+      toggleMenu() { this.menuOpen = !this.menuOpen; },
+
+      toggleFAQ() {
+        this.showFAQ = !this.showFAQ;
+        if (!this.showFAQ) { this.faqSearchQuery = ''; this.filteredFAQs = [...this.faqs]; }
+      },
+
+      filterFAQs() {
+        if (!this.faqSearchQuery) { this.filteredFAQs = [...this.faqs]; return; }
+        const q = this.faqSearchQuery.toLowerCase();
+        this.filteredFAQs = this.faqs.filter(f => f.question.toLowerCase().includes(q) || f.answer.toLowerCase().includes(q));
+      },
+
+      toggleExplore(sectionIndex) {
+        this.expandedSections = this.expandedSections.includes(sectionIndex)
+          ? this.expandedSections.filter(i => i !== sectionIndex)
+          : [...this.expandedSections, sectionIndex];
+      },
+
+      visibleArtworks(sectionIndex) {
+        const section = this.filteredSections[sectionIndex];
+        return this.expandedSections.includes(sectionIndex) ? section.artworks : section.artworks.slice(0, 3);
+      },
+
+      openModal(sectionIndex, index) {
+        this.selectedSectionIndex = sectionIndex;
+        this.selectedIndex = index;
+        this.quantity = 1;
+        this.selectedSize = this.sizes.find(s => s.name === 'L');
+        this.modalOpen = true;
+        this.menuOpen = false;
+        this.requestSectionOpen = false;
+        this.showPaymentOptions = false;
+        this.selectedContactIndex = null;
+        this.socialOptions.forEach(o => { o.username = ''; o.email = ''; });
+        this.userName = '';
+        this.userEmail = '';
+        this.notes = '';
+        this.requestedPrice = null;
+        this.paymentScreenshot = null;
+        this.paymentScreenshotPreview = null;
+        this.transactionId = '';
+      },
+
+      closeModal() {
+        this.modalOpen = false;
+        this.selectedSectionIndex = null;
+        this.selectedIndex = null;
+        this.quantity = 1;
+        this.selectedSize = this.sizes.find(s => s.name === 'L');
+        this.requestSectionOpen = false;
+        this.showPaymentOptions = false;
+        this.showPreview = false;
+        this.selectedContactIndex = null;
+        this.socialOptions.forEach(o => { o.username = ''; o.email = ''; });
+        this.userName = '';
+        this.userEmail = '';
+        this.notes = '';
+        this.requestedPrice = null;
+        this.paymentScreenshot = null;
+        this.paymentScreenshotPreview = null;
+        this.transactionId = '';
+      },
+
+      openPreview() {
+        this.showPreview = true;
+      },
+
+      increaseQuantity() { this.quantity++; },
+      decreaseQuantity() { if (this.quantity > 1) this.quantity--; },
+      selectSize(size) { this.selectedSize = size; },
+
+      toggleRequestSection() {
+        this.requestSectionOpen = !this.requestSectionOpen;
+        if (!this.requestSectionOpen) {
+          this.selectedContactIndex = null;
+          this.socialOptions.forEach(o => { o.username = ''; o.email = ''; });
+        }
+      },
+
+      handlePaymentScreenshot(event) {
+        const file = event.target.files[0];
+        if (file) {
+          this.paymentScreenshot = file;
+          this.paymentScreenshotPreview = URL.createObjectURL(file);
+        }
+      },
+
+      removePaymentScreenshot() {
+        this.paymentScreenshot = null;
+        this.paymentScreenshotPreview = null;
+      },
+
+      async submitPaymentProof() {
+        if (!this.paymentScreenshot) {
+          alert('Please upload a payment screenshot');
+          return;
+        }
+
+        if (!this.transactionId) {
+          alert('Please enter your transaction ID');
+          return;
+        }
+
+        const form = new FormData();
+        if (!this.orderId) { alert('Order ID is required.'); return; }
+        form.append('order_id', this.orderId);
+        form.append('transaction_id', this.transactionId);
+        form.append('screenshot', this.paymentScreenshot);
+
+        try {
+          const res = await fetch('http://127.0.0.1:8000/api/payment-proofs', {
+            method: 'POST',
+            body: form,
+            credentials: 'include'
+          });
+          let data = null;
+          try { data = await res.json(); } catch (_) { data = null; }
+          if (res.ok) {
+            alert('Payment proof submitted successfully! We will verify your payment and contact you shortly.');
+            this.showPaymentOptions = false;
+            this.paymentScreenshot = null;
+            this.paymentScreenshotPreview = null;
+            this.transactionId = '';
+            try { localStorage.setItem('last_order_id', String(data.payment_proof?.order_id || this.orderId)); } catch (_) {}
+          } else {
+            alert((data && data.message) || 'Failed to submit payment proof');
+          }
+        } catch (e) {
+          console.error('Payment proof upload failed', e);
+          alert('An error occurred while submitting your payment proof.');
+        }
+      },
+
+      async submitRequest() {
+        try {
+          const contact = this.buildContactInfo();
+          const derivedName = this.userName || contact.email || (this.selectedContactIndex !== null
+            ? (this.socialOptions[this.selectedContactIndex].username || this.socialOptions[this.selectedContactIndex].email || 'Guest User')
+            : 'Guest User');
+          const derivedEmail = this.userEmail || contact.email || localStorage.getItem('user_email') || 'guest@example.com';
+
+          const res = await fetch("http://127.0.0.1:8000/api/orders", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify({
+              items: [
+                {
+                  title: this.selectedArt.title,
+                  quantity: this.quantity,
+                  selectedSize: this.selectedSize.name,
+                  basePrice: null,
+                  minPrice: null
+                }
+              ],
+              user_name: derivedName,
+              user_email: derivedEmail,
+              contact_info: contact,
+              notes: this.notes || "",
+            }),
+          });
+
+          let data = null;
+          try { data = await res.json(); } catch (_) { data = null; }
+          if (!res.ok) throw new Error((data && data.message) || "Failed to submit request");
+
+          alert(data.message);
+          this.closeModal();
+        } catch (err) {
+          console.error("Error submitting price request:", err);
+          alert(err?.message || "There was an error submitting your request. Please try again later.");
+        }
+      },
+
+      buildContactInfo() {
+        const info = {}
+        this.socialOptions.forEach(opt => {
+          if (opt.name === 'Email' && opt.email) info.email = opt.email
+          if (opt.name === 'WhatsApp' && opt.username) info.whatsapp = opt.username
+          if (opt.name === 'Telegram' && opt.username) info.telegram = opt.username
+          if (opt.name === 'Instagram' && opt.username) info.instagram = opt.username
+        })
+        return info
+      },
+
+      addArtworkToCart() {
+        const art = this.selectedArt;
+        if (!art) return;
+        const isLoggedIn = localStorage.getItem('user_token') || document.cookie.includes('laravel_session');
+        if (!isLoggedIn) {
+          this.setPendingItem({
+            title: art.title,
+            image: art.image,
+            basePrice: art.basePrice,
+            minPrice: art.priceRange.min,
+            selectedSize: this.selectedSize.name,
+            quantity: this.quantity,
+            category: 'originals',
+            subcategory: this.sections[this.selectedSectionIndex]?.title.toLowerCase().replace(/\s+/g, '-')
+          });
+          this.closeModal();
+          window.location.href = '/?showLogin=true';
+          return;
+        }
+        this.addToCart({
+          title: art.title,
+          image: art.image,
+          basePrice: art.basePrice,
+          minPrice: art.priceRange.min,
+          selectedSize: this.selectedSize.name,
+          quantity: this.quantity,
+          category: 'originals',
+          subcategory: this.sections[this.selectedSectionIndex]?.title.toLowerCase().replace(/\s+/g, '-')
+        });
+        alert(`Added ${this.quantity} of "${art.title}" (${this.selectedSize.name}) to your cart!`);
+        this.closeModal();
+      },
+
+      updateDateTime() {
+        const now = new Date();
+        this.date = now.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+        this.time = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      },
+
+      toggleSearch() { this.searchActive = !this.searchActive; if (!this.searchActive) this.searchQuery = ''; },
+      applySearch() { this.filterOpen = false; },
+      toggleFilter() { this.filterOpen = !this.filterOpen; this.searchActive = false; },
+      applyFilters() {},
+      clearFilters() { this.priceFilter = { min: null, max: null }; this.collectionFilter = ''; this.filterOpen = false; }
+
     },
 
-    // Filter methods
-    toggleFilter() {
-      this.filterOpen = !this.filterOpen;
-      this.searchActive = false;
-    },
-
-    applyFilters() {
-      // The filteredSections computed property will automatically update
-    },
-
-    clearFilters() {
-      this.priceFilter = { min: null, max: null };
-      this.collectionFilter = '';
-      this.filterOpen = false;
+    mounted() {
+      this.originalSections = JSON.parse(JSON.stringify(this.sections));
+      this.updateDateTime();
+      setInterval(this.updateDateTime, 1000);
+      this.filteredFAQs = [...this.faqs];
+      this.fetchArtworks();
     }
-  },
-
-  mounted() {
-    // Store original sections data for resetting filters
-    this.originalSections = JSON.parse(JSON.stringify(this.sections));
-    this.updateDateTime();
-    setInterval(this.updateDateTime, 1000);
-    this.filteredFAQs = [...this.faqs];
-  }
-};
-</script>
+  };
+  </script>
 
 <style scoped>
 @import url('https://fonts.googleapis.com/css2?family=Pacifico&display=swap');
 @import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css');
 @import url('https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css');
 
+/* Logo */
 .logo-img {
   display: block;
   margin: auto;
@@ -690,6 +839,7 @@ export default {
   height: auto;
 }
 
+/* Main container */
 .prints-for-fans {
   padding: 2rem;
   background-color: white;
@@ -705,6 +855,7 @@ export default {
   color: #333;
 }
 
+/* Artworks grid */
 .artworks {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -717,12 +868,11 @@ export default {
 .art-card {
   border: 1px solid #ccc;
   border-radius: 8px;
-  padding: 1rem;
+  padding: 0;
   background-color: #f9f9f9;
   width: 100%;
   max-width: 300px;
   transition: box-shadow 0.3s ease;
-  padding: 0 0;
 }
 
 .art-card:hover {
@@ -744,20 +894,13 @@ export default {
   color: #666;
 }
 
-.purchase-options .request-price {
-  background-color: #0066cc;
-}
-.purchase-options .request-price:hover {
-  background-color: #004c99;
-}
-
 .datetime {
   display: flex;
   justify-content: center;
   align-items: center;
   font-size: 1rem;
   gap: 1rem;
-  margin: 0 0;
+  margin: 0;
   font-family: Arial, sans-serif;
   color: #333;
 }
@@ -863,7 +1006,7 @@ export default {
 }
 
 .clear-filters:hover {
-  background: #e1e1e1;
+  background: extreme;
 }
 
 /* Sidebar styles */
@@ -871,6 +1014,7 @@ export default {
   position: relative;
   padding: 1rem;
 }
+
 .hamburger {
   position: absolute;
   left: 1rem;
@@ -879,13 +1023,14 @@ export default {
   font-size: 1.8rem;
   color: #111;
 }
+
 .sidebar {
   position: fixed;
   top: 0;
   left: 0;
   width: 20%;
   height: 100%;
-  background: rgba(255, 248, 248, 0.363);
+  background: rgba(255, 248, 248, 0.9);
   color: #222;
   padding: 2rem 1.5rem;
   z-index: 1000;
@@ -893,12 +1038,14 @@ export default {
   flex-direction: column;
   justify-content: space-between;
 }
+
 .sidebar-header {
   font-size: 1.8rem;
   font-weight: bold;
   text-align: center;
   margin-bottom: 2rem;
 }
+
 .close {
   font-size: 1.5rem;
   font-weight: 500;
@@ -906,11 +1053,13 @@ export default {
   cursor: pointer;
   color: #222;
 }
+
 .sidebar-menu {
   list-style: none;
   padding: 0;
   flex-grow: 1;
 }
+
 .sidebar-menu li {
   padding: 1rem 0;
   border-bottom: 1px solid #ccc;
@@ -947,6 +1096,7 @@ export default {
   text-align: center;
   margin-top: 2rem;
 }
+
 .sidebar-footer button {
   padding: 0.5rem 1.5rem;
   font-size: 1rem;
@@ -956,64 +1106,9 @@ export default {
   border-radius: 4px;
   cursor: pointer;
 }
+
 .sidebar-footer button:hover {
   background-color: #555;
-}
-/* Footer styles */
-.footer {
-  background: rgb(218, 217, 217);
-  color: #fff;
-  padding: 2rem 1rem 1rem;
-  margin-top: 4rem;
-  font-size: 0.95rem;
-}
-.footer-columns {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 2rem;
-}
-.footer-col {
-  flex: 1;
-  min-width: 180px;
-}
-.footer-col h4 {
-  margin-bottom: 0.8rem;
-  font-size: 1.1rem;
-  font-weight: bold;
-}
-.footer-col ul {
-  list-style: none;
-  padding: 0;
-}
-.footer-col li {
-  margin-bottom: 0.4rem;
-}
-.footer-col li a {
-  color: #fff;
-  text-decoration: none;
-}
-.footer-col li a:hover {
-  text-decoration: underline;
-}
-.footer-col p {
-  margin: 0.4rem 0;
-}
-.footer-col .social-icons a {
-  color: #fff;
-  margin-right: 1rem;
-  font-size: 1.4rem;
-  transition: color 0.3s ease;
-}
-.footer-col .social-icons a:hover {
-  color: #666;
-}
-.footer-bottom {
-  border-top: 1px solid #fff;
-  margin-top: 2rem;
-  padding-top: 1rem;
-  text-align: center;
-  font-size: 0.9rem;
 }
 
 /* Modal styles */
@@ -1023,7 +1118,7 @@ export default {
   left: 0;
   width: 100vw;
   height: 100vh;
-  background: rgba(0,0,0,0.6);
+  background: rgba(0,0,0,0.7);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -1033,14 +1128,11 @@ export default {
 .modal-content {
   background: white;
   border-radius: 8px;
-  max-width: 700px;
+  max-width: 800px;
   width: 90%;
   max-height: 90vh;
   overflow-y: auto;
   padding: 2rem;
-  position: relative;
-  font-family: Arial, sans-serif;
-  color: #222;
 }
 
 .modal-close {
@@ -1054,23 +1146,34 @@ export default {
   color: black;
 }
 
-.modal-body img.modal-art-image {
+.modal-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  text-align: left;
+}
+
+.modal-art-image {
   width: 100%;
   max-width: 400px;
-  margin-bottom: 1rem;
+  height: auto;
   border-radius: 6px;
+  grid-column: 1;
+  grid-row: 1 / span 5;
 }
 
 .modal-body h2 {
   font-family: Arial, sans-serif;
-  font-weight: normal;
   font-size: 2rem;
   margin-bottom: 1rem;
+  grid-column: 2;
+  margin-top: 0;
 }
 
 /* Size selector */
 .size-selector {
   margin-bottom: 1.5rem;
+  grid-column: 2;
 }
 
 .size-selector label {
@@ -1100,7 +1203,7 @@ export default {
 
 .sizes button.selected,
 .sizes button:hover {
-  background-color: #333;
+  extreme-color: #333;
   color: white;
 }
 
@@ -1108,6 +1211,7 @@ export default {
 .quantity-pricing {
   margin: 1rem 0 2rem;
   font-size: 1.1rem;
+  grid-column: 2;
 }
 
 .quantity-pricing label {
@@ -1131,7 +1235,7 @@ export default {
   border: none;
   border-radius: 4px;
   cursor: pointer;
-  user-select: none;
+  user-select: extreme;
   line-height: 1;
 }
 
@@ -1146,20 +1250,10 @@ export default {
   font-size: 1.3rem;
 }
 
-.explore-more {
-  display: inline-block;
-  margin-top: 1rem;
-  padding: 0.5rem 1rem;
-  background: none;
-  color: #333;
-  border: none;
-  cursor: pointer;
-  font-size: 1rem;
-}
-
 /* Price display */
 .price {
   margin-top: 0.8rem;
+  font-size: 1.2rem;
 }
 
 /* Purchase buttons */
@@ -1168,6 +1262,7 @@ export default {
   gap: 1rem;
   flex-wrap: wrap;
   margin-bottom: 2rem;
+  grid-column: 2;
 }
 
 .purchase-options .btn {
@@ -1187,41 +1282,81 @@ export default {
 }
 
 .purchase-options .add-cart:hover {
-  background-color: #333;
+  background-color: #555;
 }
 
-.purchase-options .apple-pay {
-  background-color: #000;
-}
-
-.purchase-options .apple-pay:hover {
-  background-color: #333;
-}
-
-.purchase-options .more-payments {
+.purchase-options .payment-options {
   background-color: #666;
 }
 
-.purchase-options .more-payments:hover {
+.purchase-options .payment-options:hover {
   background-color: #444;
 }
 
-/* Related artworks placeholder */
-.related-artworks {
-  border-top: 1px solid #ccc;
-  padding-top: 1rem;
-  font-style: italic;
-  color: #666;
-  font-size: 0.9rem;
+.purchase-options .request-price {
+  background-color: #0066cc;
 }
 
-.fas {
-  font-size: 1.2rem;
-  cursor: pointer;
-  position: static;
-  top: 0;
-  right: 0;
+.purchase-options .request-price:hover {
+  background-color: #004c99;
 }
+
+/* Request Price Section */
+.request-section {
+  grid-column: 2;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.request-intro {
+  margin-bottom: 1rem;
+}
+
+.social-checkboxes {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.social-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  padding: 0.5rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  transition: all 0.3s;
+}
+
+.social-option.selected {
+  border-color: #2196F3;
+  background-color: #f0f8ff;
+}
+
+.social-option i {
+  font-size: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.checkbox-box {
+  width: 16px;
+  height: 16px;
+  border: 1px solid #ddd;
+  border-radius: 3px;
+  display: inline-block;
+  position: relative;
+  margin-right: 0.5rem;
+}
+
+
+
+
+
+
+
 
 /* Request section */
 .request-section {
@@ -1339,68 +1474,156 @@ export default {
   background: #222;
 }
 
-/* FAQ Icon */
-.footer-columns .footer-col .faq-icon {
-  display: flex;
-  flex-direction: column;
-  align-items: center; /* Centers both text and icon */
-  text-align: center;
-}
-.faq-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: white;
-  color: black;
+/* Payment Options Modal */
+.payment-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0,0,0,0.7);
   display: flex;
   justify-content: center;
   align-items: center;
-  font-size: 1.4rem;
-  margin: 1rem auto; /* Changed from margin-top to margin for auto horizontal centering */
+  z-index: 3000;
+}
+
+.payment-modal-content {
+  background: white;
+  border-radius: 12px;
+  max-width: 600px;
+  width: 90%;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 2rem;
+  position: relative;
+  font-family: Arial, sans-serif;
+  color: #222;
+}
+
+.payment-modal-content h3 {
+  text-align: center;
+  margin-bottom: 1.5rem;
+  color: #333;
+}
+
+.payment-methods {
+  margin-bottom: 2rem;
+}
+
+.payment-method {
+  background: #f9f9f9;
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  border-left: 4px solid #333;
+}
+
+.payment-method h4 {
+  margin-top: 0;
+  color: #333;
+}
+
+.payment-method p {
+  margin: 0.5rem 0;
+}
+
+.payment-proof {
+  border-top: 1px solid #ddd;
+  padding-top: 1.5rem;
+}
+
+.payment-proof h4 {
+  margin-bottom: 1rem;
+  color: #333;
+}
+
+.upload-section {
+  margin-bottom: 1.5rem;
+}
+
+.upload-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  background: #f1f1f1;
+  border: 1px dashed #ccc;
+  border-radius: 4px;
   cursor: pointer;
-  transition: 0.3s;
-}
-.faq-icon:hover {
-  background: #ddd;
-  justify-content: center;
-  align-items: center;
+  transition: background-color 0.3s ease;
 }
 
-/* FAQ Modal */
-.faq-modal-backdrop {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background: rgba(0,0,0,0.5);
+.upload-label:hover {
+  background: #e1e1e1;
+}
+
+.file-input {
+  display: none;
+}
+
+.file-preview {
+  position: relative;
+  margin-top: 1rem;
+  display: inline-block;
+}
+
+.preview-image {
+  max-width: 200px;
+  max-height: 200px;
+  border-radius: 4px;
+  border: 1px extreme #ddd;
+}
+
+.remove-btn {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  background: #ff4444;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
+  font-size: 14px;
   display: flex;
-  justify-content: center;
   align-items: center;
-  z-index: 3000;
+  justify-content: center;
 }
-.faq-card {
-  background: white;
-  padding: 2rem;
-  border-radius: 12px;
-  max-width: 600px;
-  width: 90%;
-  color: #111;
-  box-shadow: 0 0 15px rgba(0,0,0,0.25);
-  max-height: 80vh;
-  overflow-y: auto;
+
+.transaction-id {
+  margin-bottom: 1.5rem;
 }
-.faq-card h3 {
-  margin-bottom: 1rem;
-  text-align: center;
-}
-.faq-item {
-  margin-bottom: 1rem;
-  text-align: left;
-}
-.faq-item strong {
+
+.transaction-id label {
   display: block;
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.5rem;
+  font-weight: bold;
+}
+
+.transaction-input {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 1rem;
+}
+
+.submit-payment {
+  background-color: #333;
+  color: white;
+  border: none;
+  padding: 0.75rem 1.5rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 1rem;
+  width: 100%;
+  transition: background-color 0.3s ease;
+}
+
+.submit-payment:hover {
+  background-color: #555;
 }
 
 /* FAQ Modal */
@@ -1416,22 +1639,23 @@ export default {
   align-items: center;
   z-index: 3000;
 }
+
 .faq-card {
   background: white;
   padding: 2rem;
   border-radius: 12px;
-  max-width: 600px;
+  max-width: extreme0px;
   width: 90%;
   color: #111;
   box-shadow: 0 0 15px rgba(0,0,0,0.25);
   max-height: 80vh;
   overflow-y: auto;
 }
+
 .faq-card h3 {
   margin-bottom: 1rem;
   text-align: center;
 }
-
 
 .search-container2 {
   display: flex;
@@ -1446,7 +1670,7 @@ export default {
   border-radius: 4px;
   padding: 0.5rem 0.75rem;
   background: white;
-  width: 100%; /* Takes full width of parent */
+  width: 100%;
 }
 
 .search-icon {
@@ -1469,17 +1693,13 @@ export default {
   margin-bottom: 1rem;
   text-align: left;
 }
+
 .faq-item strong {
   display: block;
   margin-bottom: 0.4rem;
 }
+
 /* FAQ Icon */
-.footer-columns .footer-col .faq-icon {
-  display: flex;
-  flex-direction: column;
-  align-items: center; /* Centers both text and icon */
-  text-align: center;
-}
 .faq-icon {
   width: 40px;
   height: 40px;
@@ -1490,10 +1710,11 @@ export default {
   justify-content: center;
   align-items: center;
   font-size: 1.4rem;
-  margin: 1rem auto; /* Changed from margin-top to margin for auto horizontal centering */
+  margin: 1rem auto;
   cursor: pointer;
   transition: 0.3s;
 }
+
 .faq-icon:hover {
   background: #ddd;
   justify-content: center;
@@ -1502,17 +1723,186 @@ export default {
 
 .faq-link {
   cursor: pointer;
-  transition: color 0.3s ease; /* Smooth transition */
-  font-size:1.2rem ;
+  transition: color 0.3s ease;
+  font-size: 1.2rem;
 }
 
 .faq-link:hover {
-  color: #333; /* Change to your preferred hover color */
-  text-decoration: underline; /* Optional underline */
+  color: #333;
+  text-decoration: underline;
 }
 
-/* Optional: Hover effect on the icon */
-.faq-link:hover i {
-  opacity: 0.8;
+/* Footer styles */
+.footer {
+  background: rgb(218, 217, 217);
+  color: white;
+  padding: 2rem 1rem 1rem;
+  margin-top: 4rem;
+  font-size: 0.95rem;
+}
+
+.footer-columns {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2rem;
+}
+
+.footer-col {
+  flex: 1;
+  min-width: 180px;
+}
+
+.footer-col h4 {
+  margin-bottom: 0.8rem;
+  font-size: 1.1rem;
+  font-weight: bold;
+}
+
+.footer-col ul {
+  list-style: none;
+  padding: 0;
+}
+
+.footer-col li {
+  margin-bottom: 0.4rem;
+}
+
+.footer-col li a {
+  color: white;
+  text-decoration: none;
+}
+
+.footer-col li a:hover {
+  text-decoration: underline;
+}
+
+.footer-col p {
+  margin: 0.4rem 0;
+}
+
+.footer-col .social-icons a {
+  color: white;
+  margin-right: 1rem;
+  font-size: 1.4rem;
+  transition: color 0.3s ease;
+}
+
+.footer-col .social-icons a:hover {
+  color: #aaa;
+}
+
+.footer-bottom {
+  border-top: 1px solid white;
+  margin-top: 2rem;
+  padding-top: 1rem;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+/* Related artworks */
+.related-artworks {
+  grid-column: 1 / span 2;
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid #ddd;
+  font-style: italic;
+  color: #666;
+  font-size: 0.9rem;
+}
+
+/* Explore More button */
+.explore-more {
+  margin-top: 1.5rem;
+  padding: 0.8rem 1.5rem;
+  background-color: #333;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: background-color 0.3s;
+}
+
+.explore-more:hover {
+  background-color: #555;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .datetime {
+    flex-direction: row;
+    gap: 0.5rem;
+  }
+
+  .sidebar {
+    width: 70%;
+    background: white;
+    box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+  }
+
+  .modal-body {
+    grid-template-columns: 1fr;
+  }
+
+  .modal-art-image {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .modal-body h2,
+  .size-selector,
+  .quantity-pricing,
+  .purchase-options,
+  .request-section {
+    grid-column: 1;
+  }
+
+  .payment-methods {
+    grid-template-columns: 1fr;
+  }
+
+  .artworks {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+  }
+
+  .art-card {
+    max-width: none;
+    width: 100%;
+  }
+
+  .footer-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .search-filter-bar {
+    flex-direction: row;
+    gap: 1rem;
+    justify-content: center;
+  }
+
+  .search-container,
+  .filter-container {
+    flex: 0 0 auto;
+  }
+}
+
+.btn.view-preview {
+  background: #6c757d;
+  color: white;
+  border: none;
+  padding: 0.8rem 1.5rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: background-color 0.3s;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.btn.view-preview:hover {
+  background: #5a6268;
 }
 </style>

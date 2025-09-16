@@ -15,10 +15,19 @@ class DatabaseSeeder extends Seeder
      */
     public function run()
     {
-        // Create a test user
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        // Create a test user (idempotent)
+        User::firstOrCreate(
+            ['email' => 'test@example.com'],
+            [
+                'name' => 'Test User',
+                'password' => bcrypt('password'),
+                'email_verified_at' => now(),
+            ]
+        );
+
+        // Seed admin
+        $this->call([
+            AdminSeeder::class,
         ]);
 
         // Sample Artworks

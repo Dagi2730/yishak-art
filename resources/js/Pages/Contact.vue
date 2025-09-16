@@ -165,7 +165,7 @@
 </template>
 
 <script>
-import { Link } from '@inertiajs/inertia-vue3'
+import { Link } from '@inertiajs/vue3'
 
 export default {
   name: 'Contact',
@@ -414,11 +414,27 @@ export default {
 .social-icons a:hover {
   color: #666;
 }
+/* Mobile view styles */
 @media (max-width: 768px) {
   .datetime {
-    flex-direction: column;
+    flex-direction: row;
     gap: 0.5rem;
   }
+  .sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 70%;
+  height: 100%;
+  background: white; /* Changed to solid white */
+  color: #222;
+  padding: 2rem 1.5rem;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 2px 0 10px rgba(0,0,0,0.1); /* Added subtle shadow for depth */
+}
 }
 .footer {
   background:rgb(218, 217, 217);

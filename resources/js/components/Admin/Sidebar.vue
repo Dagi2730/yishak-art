@@ -23,11 +23,7 @@
             <i class="fas fa-box-open me-2"></i> Orders
           </Link>
         </li>
-        <li>
-          <Link href="/admin/manage-contacts" class="btn btn-outline-dark d-flex align-items-center mb-2">
-            <i class="fas fa-address-book me-2"></i> Manage Contacts
-          </Link>
-        </li>
+        
         <li>
           <Link href="/admin/users" class="btn btn-outline-dark d-flex align-items-center mb-2">
             <i class="fas fa-users me-2"></i> Users
@@ -39,7 +35,7 @@
 </template>
 
 <script setup>
-import { Link } from '@inertiajs/inertia-vue3';
+import { Link } from '@inertiajs/vue3';
 </script>
 
 <style scoped>

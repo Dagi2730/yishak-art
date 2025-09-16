@@ -5,10 +5,11 @@
       <div class="hamburger" v-if="!menuOpen" @click="toggleMenu">☰</div>
 
       <!-- Cart Icon with badge -->
-      <div class="cart-container" @click="toggleCart" title="View Orders">
+      <div class="cart-container" @click="toggleCart" title="View Cart">
         <i class="bi bi-cart3" style="font-size: 1.8rem; cursor: pointer;"></i>
-        <span v-if="totalOrders > 0" class="badge bg-danger cart-badge">{{ totalOrders }}</span>
+        <span v-if="cartCount > 0" class="badge bg-danger cart-badge">{{ cartCount }}</span>
       </div>
+
     </header>
 
     <!-- Sidebar Menu -->
@@ -66,7 +67,7 @@
     <div>
       <img src="/images/logo.png" alt="Logo" class="logo-img" />
     </div>
-    
+
     <div v-if="!showForgotPassword && !showRegister">
       <h3>Login</h3>
       <form @submit.prevent="handleLogin">
@@ -77,13 +78,13 @@
         <div class="form-group password-container">
           <label for="login-password">Password</label>
           <div class="password-input-wrapper">
-            <input 
-              :type="showLoginPassword ? 'text' : 'password'" 
-              id="login-password" 
-              v-model="loginPassword" 
+            <input
+              :type="showLoginPassword ? 'text' : 'password'"
+              id="login-password"
+              v-model="loginPassword"
               required
             >
-            <i 
+            <i
               class="bi password-toggle"
               :class="showLoginPassword ? 'bi-eye' : 'bi-eye-slash'"
               @click="showLoginPassword = !showLoginPassword"
@@ -99,13 +100,45 @@
     <!-- Forgot Password Form -->
     <div v-if="showForgotPassword" class="forgot-password-form">
       <h3>Reset Password</h3>
-      <form @submit.prevent="handleResetPassword">
-        <div class="form-group">
-          <label for="reset-email">Email</label>
-          <input type="email" id="reset-email" v-model="resetEmail" required>
+      <div v-if="!resetStageVerified">
+        <form @submit.prevent="startReset">
+          <div class="form-group">
+            <label for="reset-email">Email</label>
+            <input type="email" id="reset-email" v-model="resetEmail" required>
+          </div>
+          <button type="submit" class="btn-reset">Send Code</button>
+        </form>
+        <div v-if="resetEmailSent" style="margin-top:1rem;">
+          <div class="form-group">
+            <label for="reset-code">Verification Code</label>
+            <input id="reset-code" v-model="resetCode" type="text" maxlength="6" class="form-control" placeholder="Enter 6-digit code" />
+            <small v-if="devResetCode" class="text-muted">Dev code: {{ devResetCode }}</small>
+          </div>
+          <div class="d-flex" style="gap:.5rem;">
+            <button @click="verifyResetCode" class="btn-login" style="flex:1;">Verify</button>
+            <button @click="resendReset" class="btn-reset" :disabled="resetResendSeconds>0" style="flex:1;">Resend{{ resetResendSeconds>0 ? ` (${resetResendSeconds})` : '' }}</button>
+          </div>
         </div>
-        <button type="submit" class="btn-reset">Send Reset Link</button>
-      </form>
+      </div>
+      <div v-else>
+        <form @submit.prevent="completeReset">
+          <div class="form-group password-container">
+            <label for="new-password">New Password</label>
+            <div class="password-input-wrapper">
+              <input :type="showNewPassword ? 'text' : 'password'" id="new-password" v-model="newPassword" required />
+              <i class="bi password-toggle" :class="showNewPassword ? 'bi-eye' : 'bi-eye-slash'" @click="showNewPassword = !showNewPassword"></i>
+            </div>
+          </div>
+          <div class="form-group password-container">
+            <label for="new-password-confirm">Confirm New Password</label>
+            <div class="password-input-wrapper">
+              <input :type="showNewPasswordConfirm ? 'text' : 'password'" id="new-password-confirm" v-model="newPasswordConfirm" required />
+              <i class="bi password-toggle" :class="showNewPasswordConfirm ? 'bi-eye' : 'bi-eye-slash'" @click="showNewPasswordConfirm = !showNewPasswordConfirm"></i>
+            </div>
+          </div>
+          <button type="submit" class="btn-login">Reset Password</button>
+        </form>
+      </div>
       <p class="back-to-login" @click="showForgotPassword = false">Back to Login</p>
     </div>
 
@@ -124,13 +157,13 @@
         <div class="form-group password-container">
           <label for="register-password">Password</label>
           <div class="password-input-wrapper">
-            <input 
-              :type="showRegisterPassword ? 'text' : 'password'" 
-              id="register-password" 
-              v-model="registerPassword" 
+            <input
+              :type="showRegisterPassword ? 'text' : 'password'"
+              id="register-password"
+              v-model="registerPassword"
               required
             >
-            <i 
+            <i
               class="bi password-toggle"
               :class="showRegisterPassword ? 'bi-eye' : 'bi-eye-slash'"
               @click="showRegisterPassword = !showRegisterPassword"
@@ -140,13 +173,13 @@
         <div class="form-group password-container">
           <label for="register-confirm-password">Confirm Password</label>
           <div class="password-input-wrapper">
-            <input 
-              :type="showConfirmPassword ? 'text' : 'password'" 
-              id="register-confirm-password" 
-              v-model="registerConfirmPassword" 
+            <input
+              :type="showConfirmPassword ? 'text' : 'password'"
+              id="register-confirm-password"
+              v-model="registerConfirmPassword"
               required
             >
-            <i 
+            <i
               class="bi password-toggle"
               :class="showConfirmPassword ? 'bi-eye' : 'bi-eye-slash'"
               @click="showConfirmPassword = !showConfirmPassword"
@@ -156,71 +189,26 @@
         <button type="submit" class="btn-register">Register</button>
       </form>
       <p class="login-link">Already have an account? <span @click="showRegister = false">Login</span></p>
+    <!-- Verification Section -->
+    <div v-if="showVerification" class="forgot-password-form" style="margin-top:1rem; border-top:1px solid #eee; padding-top:1rem;">
+      <h3>Verify Your Email</h3>
+      <p class="text-muted" style="font-size:.9rem;">We've sent a 6-digit code to {{ verificationEmail }}. Enter it below. {{ resendSeconds > 0 ? `(Resend in ${resendSeconds}s)` : '' }}</p>
+      <div class="form-group">
+        <label for="otp-code">Verification Code</label>
+        <input id="otp-code" v-model="verificationCode" type="text" maxlength="6" class="form-control" placeholder="Enter 6-digit code" />
+        <small v-if="devCode" class="text-muted">Dev code: {{ devCode }}</small>
+      </div>
+      <div class="d-flex" style="gap:.5rem;">
+        <button @click="verifyOtp" class="btn-login" style="flex:1;">Verify</button>
+        <button @click="resendOtp" class="btn-reset" :disabled="resendSeconds>0" style="flex:1;">Resend</button>
+      </div>
     </div>
   </div>
 </div>
+</div>
 
-    <!-- Orders Card Modal -->
-    <div v-if="showCart" class="orders-modal-backdrop" @click.self="toggleCart">
-      <div class="orders-card">
-        <h3>Your Orders</h3>
-        
-        <!-- Search Bar for Orders -->
-        <div class="search-container">
-          <div class="search-bar">
-            <i class="bi bi-search search-icon"></i>
-            <input
-              type="text"
-              class="search-input"
-              placeholder="Search orders..."
-              v-model="orderSearchQuery"
-              @input="filterOrders"
-            />
-          </div>
-        </div>
-
-        <div v-if="filteredOrders.length === 0 && !orderSearchQuery">
-          <p>No orders yet.</p>
-        </div>
-        <div v-else-if="filteredOrders.length === 0 && orderSearchQuery">
-          <p class="no-results">No matching orders found.</p>
-        </div>
-        <div v-else>
-          <table class="table table-bordered">
-            <thead>
-              <tr>
-                <th>Title</th>
-                <th>Quantity</th>
-                <th>Size</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(order, index) in filteredOrders" :key="order.id">
-                <td>{{ order.category }}</td>
-                <td>
-                  <input
-                    type="number"
-                    min="1"
-                    class="form-control"
-                    v-model.number="order.quantity"
-                    @input="onQuantityChange(order)"
-                  />
-                </td>
-                <td>{{ order.size }}</td>
-                <td>
-                  <button class="btn btn-danger btn-sm" @click="removeOrder(index)">
-                    <i class="bi bi-trash"></i> Remove
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <p class="mt-3 fw-bold">Total Orders: {{ totalOrders }}</p>
-        </div>
-        <button class="btn btn-secondary mt-3" @click="toggleCart">Close</button>
-      </div>
-    </div>
+    <!-- Cart Modal -->
+    <CartModal />
 
     <!-- FAQ Modal -->
     <div v-if="showFAQ" class="faq-modal-backdrop" @click.self="toggleFAQ">
@@ -252,34 +240,9 @@
           <p class="no-results">No matching FAQs found.</p>
         </div>
         <div v-else>
-          <div class="faq-item">
-            <strong>Can I contact you directly about the artwork I want?</strong>
-            <p>Yes, you can directly contact me through one of the contact addresses listed below in the website.</p>
-          </div>
-
-          <div class="faq-item">
-            <strong>Do you ship your works globally?</strong>
-            <p>Yes I do, via DHL or other options. And depending on your location you will cover the shipping cost.</p>
-          </div>
-
-          <div class="faq-item">
-            <strong>How am I able to receive the artwork/print after I make the payment?</strong>
-            <p>After you finish the payment process we will ask you to give us your contact information, & we will let you know that through the address you gave us.</p>
-          </div>
-
-          <div class="faq-item">
-            <strong>What are the dispatch policies?</strong>
-            <p>Items up to 42cm on the long edge (A3 size) are sent flat in an envelope, while anything larger is shipped/sent rolled in a tube. This policy helps ensure that items are shipped in the most appropriate and safe manner based on their size and destination.</p>
-          </div>
-
-          <div class="faq-item">
-            <strong>Are the prints archival?</strong>
-            <p>My fine art prints are designed to last, and are only printed on archival fine art papers using processes that maintain the details of my work. The print holds the highest details that are contained in the image. So you will not be disappointed.</p>
-          </div>
-
-          <div class="faq-item">
-            <strong>What is the policy on returns?</strong>
-            <p>We cannot accept returns. However if your artwork/print is damaged in transit, or in the very unlikely event that it arrives with a defect, we will replace it.</p>
+          <div class="faq-item" v-for="(faq, index) in faqs" :key="'faq-'+index">
+            <strong>{{ faq.question }}</strong>
+            <p>{{ faq.answer }}</p>
           </div>
         </div>
 
@@ -332,157 +295,400 @@
 </template>
 
 <script>
-import { Link } from '@inertiajs/inertia-vue3'
+import { Link } from '@inertiajs/vue3'
+import CartModal from '@/components/CartModal.vue'
+import { useCart } from '@/composables/useCart'
 
 export default {
-  components: { Link },
+  components: {
+    Link,
+    CartModal
+  },
   data() {
     return {
       menuOpen: false,
-      showCart: false,
       showFAQ: false,
       showLoginModal: false,
       showForgotPassword: false,
       showRegister: false,
+      isAdminLogin: false,
+      // OTP
+      showVerification: false,
+      verificationEmail: '',
+      verificationPurpose: 'register',
+      verificationCode: '',
+      resendSeconds: 0,
+      devCode: '',
+      // Reset Password state
+      resetEmail: '',
+      resetEmailSent: false,
+      resetCode: '',
+      devResetCode: '',
+      resetResendSeconds: 0,
+      resetStageVerified: false,
+      newPassword: '',
+      newPasswordConfirm: '',
+      showNewPassword: false,
+      showNewPasswordConfirm: false,
       loginEmail: '',
       loginPassword: '',
+      showLoginPassword: false,
       resetEmail: '',
       registerName: '',
       registerEmail: '',
       registerPassword: '',
       registerConfirmPassword: '',
-      orders: [
-        { id: 1, category: 'Prints For Fans', quantity: 1, size: 'L' },
-        { id: 2, category: 'Limited Editions', quantity: 2, size: 'M' },
-      ],
-      filteredOrders: [],
-      orderSearchQuery: '',
-      totalOrders: 3,
+      showRegisterPassword: false,
+      showConfirmPassword: false,
       date: '',
       time: '',
       faqs: [
-        {
-          question: 'Can I contact you directly about the artwork I want?',
-          answer: 'Yes, you can directly contact me through one of the contact addresses listed below in the website.'
-        },
-        {
-          question: 'Do you ship your works globally?',
-          answer: 'Yes I do, via DHL or other options. And depending on your location you will cover the shipping cost.'
-        },
-        {
-          question: 'How am I able to receive the artwork/print after I make the payment?',
-          answer: 'After you finish the payment process we will ask you to give us your contact information, & we will let you know that through the address you gave us.'
-        },
-        {
-          question: 'What are the dispatch policies?',
-          answer: 'Items up to 42cm on the long edge (A3 size) are sent flat in an envelope, while anything larger is shipped/sent rolled in a tube. This policy helps ensure that items are shipped in the most appropriate and safe manner based on their size and destination.'
-        },
-        {
-          question: 'Are the prints archival?',
-          answer: 'My fine art prints are designed to last, and are only printed on archival fine art papers using processes that maintain the details of my work. The print holds the highest details that are contained in the image. So you will not be disappointed.'
-        },
-        {
-          question: 'What is the policy on returns?',
-          answer: 'We cannot accept returns. However if your artwork/print is damaged in transit, or in the very unlikely event that it arrives with a defect, we will replace it.'
-        }
+        { question: 'Can I contact you directly about the artwork I want?', answer: 'Yes, you can directly contact me through one of the contact addresses listed below in the website.' },
+        { question: 'Do you ship your works globally?', answer: 'Yes I do, via DHL or other options. And depending on your location you will cover the shipping cost.' },
+        { question: 'How am I able to receive the artwork/print after I make the payment?', answer: 'After you finish the payment process we will ask you to give us your contact information, & we will let you know that through the address you gave us.' },
+        { question: 'What are the dispatch policies?', answer: 'Items up to 42cm on the long edge (A3 size) are sent flat in an envelope, while anything larger is shipped/sent rolled in a tube. This policy helps ensure that items are shipped in the most appropriate and safe manner based on their size and destination.' },
+        { question: 'Are the prints archival?', answer: 'My fine art prints are designed to last, and are only printed on archival fine art papers using processes that maintain the details of my work. The print holds the highest details that are contained in the image. So you will not be disappointed.' },
+        { question: 'What is the policy on returns?', answer: 'We cannot accept returns. However if your artwork/print is damaged in transit, or in the very unlikely event that it arrives with a defect, we will replace it.' }
       ],
       filteredFAQs: [],
       faqSearchQuery: ''
     }
   },
+  setup() {
+    const cart = useCart()
+    return {
+      ...cart,
+      // Expose cart methods explicitly
+      addToCart: cart.addToCart,
+      setPendingItem: cart.setPendingItem,
+      addPendingItem: cart.addPendingItem,
+      removeFromCart: cart.removeFromCart,
+      updateQuantity: cart.updateQuantity,
+      clearCart: cart.clearCart,
+      toggleCart: cart.toggleCart,
+      closeCart: cart.closeCart
+    }
+  },
   mounted() {
     this.updateDateTime()
     setInterval(this.updateDateTime, 1000)
-    this.updateTotalOrders()
-    this.filteredOrders = [...this.orders]
     this.filteredFAQs = [...this.faqs]
+
+    // Check if we should show login modal (e.g., from add to cart)
+    const urlParams = new URLSearchParams(window.location.search)
+    if (urlParams.get('showLogin') === 'true') {
+      this.showLoginModal = true
+      // Clean up the URL
+      window.history.replaceState({}, document.title, window.location.pathname)
+    }
   },
   methods: {
-    toggleMenu() {
-      this.menuOpen = !this.menuOpen
-    },
-    toggleCart() {
-      this.showCart = !this.showCart
-      if (!this.showCart) {
-        this.orderSearchQuery = ''
-        this.filteredOrders = [...this.orders]
+    async resendOtp() {
+      if (!this.verificationEmail) return
+      try {
+  const response = await fetch('/api/otp/request', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ email: this.verificationEmail, purpose: this.verificationPurpose })
+        })
+        const data = await response.json()
+        if (response.ok) {
+          this.devCode = data.dev_code || ''
+          this.startOtpTimer(data.expires_in_seconds || 600)
+          alert('Verification code sent.')
+        } else {
+          alert(data.message || 'Failed to send verification code.')
+        }
+      } catch (e) {
+        console.error(e)
+        alert('Failed to send verification code.')
       }
     },
+
+    startOtpTimer(seconds) {
+      this.resendSeconds = seconds
+      if (this._otpTimer) clearInterval(this._otpTimer)
+      this._otpTimer = setInterval(() => {
+        if (this.resendSeconds > 0) this.resendSeconds--
+        if (this.resendSeconds <= 0) {
+          clearInterval(this._otpTimer)
+        }
+      }, 1000)
+    },
+
+    async verifyOtp() {
+      if (!this.verificationEmail || !this.verificationCode || this.verificationCode.length !== 6) {
+        alert('Please enter the 6-digit verification code.')
+        return
+      }
+      try {
+  const response = await fetch('/api/otp/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ email: this.verificationEmail, purpose: this.verificationPurpose, code: this.verificationCode })
+        })
+        const data = await response.json()
+        if (response.ok) {
+          alert('Verification successful!')
+          this.showVerification = false
+          this.verificationCode = ''
+          this.devCode = ''
+        } else {
+          alert(data.message || 'Invalid or expired code.')
+        }
+      } catch (e) {
+        console.error(e)
+        alert('Failed to verify code.')
+      }
+    },
+
+    // Forgot password flow
+    async startReset() {
+      if (!this.resetEmail) { alert('Please enter your email.'); return }
+      try {
+  const r = await fetch('/api/otp/request', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, credentials: 'include',
+          body: JSON.stringify({ email: this.resetEmail, purpose: 'reset' })
+        })
+        const d = await r.json()
+        if (r.ok) {
+          this.resetEmailSent = true
+          this.devResetCode = d.dev_code || ''
+          this.startResetTimer(d.expires_in_seconds || 600)
+          alert('Verification code sent to your email.')
+        } else {
+          alert(d.message || 'Failed to send code')
+        }
+      } catch (e) {
+        console.error(e)
+        alert('Failed to send code')
+      }
+    },
+    startResetTimer(seconds) {
+      this.resetResendSeconds = seconds
+      if (this._resetTimer) clearInterval(this._resetTimer)
+      this._resetTimer = setInterval(() => {
+        if (this.resetResendSeconds > 0) this.resetResendSeconds--
+        if (this.resetResendSeconds <= 0) clearInterval(this._resetTimer)
+      }, 1000)
+    },
+    async resendReset() {
+      if (!this.resetEmail) return
+      return this.startReset()
+    },
+    async verifyResetCode() {
+      if (!this.resetEmail || !this.resetCode || this.resetCode.length !== 6) { alert('Enter the 6-digit code.'); return }
+      try {
+  const r = await fetch('/api/otp/verify', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, credentials: 'include',
+          body: JSON.stringify({ email: this.resetEmail, purpose: 'reset', code: this.resetCode })
+        })
+        const d = await r.json()
+        if (r.ok) {
+          this.resetStageVerified = true
+          alert('Code verified. Set your new password.')
+        } else {
+          alert(d.message || 'Invalid or expired code.')
+        }
+      } catch (e) {
+        console.error(e)
+        alert('Verification failed')
+      }
+    },
+    async completeReset() {
+      if (!this.newPassword || !this.newPasswordConfirm) { alert('Enter new password and confirm.'); return }
+      if (this.newPassword !== this.newPasswordConfirm) { alert('Passwords do not match.'); return }
+      try {
+  const r = await fetch('/api/otp/reset-password', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, credentials: 'include',
+          body: JSON.stringify({ email: this.resetEmail, code: this.resetCode, password: this.newPassword, password_confirmation: this.newPasswordConfirm })
+        })
+        const d = await r.json()
+        if (r.ok) {
+          alert('Password reset successful. You can now login.')
+          // Reset state, go back to login
+          this.showForgotPassword = false
+          this.resetEmail = ''
+          this.resetEmailSent = false
+          this.resetCode = ''
+          this.devResetCode = ''
+          this.resetResendSeconds = 0
+          this.resetStageVerified = false
+          this.newPassword = ''
+          this.newPasswordConfirm = ''
+        } else {
+          alert(d.message || 'Failed to reset password')
+        }
+      } catch (e) {
+        console.error(e)
+        alert('Failed to reset password')
+      }
+    },
+    toggleMenu() { this.menuOpen = !this.menuOpen },
+
     toggleFAQ() {
       this.showFAQ = !this.showFAQ
-      if (!this.showFAQ) {
-        this.faqSearchQuery = ''
-        this.filteredFAQs = [...this.faqs]
-      }
+      if (!this.showFAQ) { this.faqSearchQuery = ''; this.filteredFAQs = [...this.faqs] }
     },
     updateDateTime() {
       const now = new Date()
       this.date = now.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
       this.time = now.toLocaleTimeString()
     },
-    updateTotalOrders() {
-      this.totalOrders = this.orders.reduce((sum, o) => sum + (o.quantity > 0 ? o.quantity : 0), 0)
-    },
-    removeOrder(index) {
-      this.orders.splice(index, 1)
-      this.updateTotalOrders()
-      this.filterOrders() // Update filtered list after removal
-    },
-    onQuantityChange(order) {
-      if (order.quantity < 1 || isNaN(order.quantity)) {
-        order.quantity = 1
-      }
-      this.updateTotalOrders()
-    },
-    filterOrders() {
-      if (!this.orderSearchQuery) {
-        this.filteredOrders = [...this.orders]
-        return
-      }
-      
-      const query = this.orderSearchQuery.toLowerCase()
-      this.filteredOrders = this.orders.filter(order => 
-        order.category.toLowerCase().includes(query) || 
-        order.size.toLowerCase().includes(query) ||
-        order.quantity.toString().includes(query)
-      )
-    },
+
     filterFAQs() {
-      if (!this.faqSearchQuery) {
-        this.filteredFAQs = [...this.faqs]
+      if (!this.faqSearchQuery) { this.filteredFAQs = [...this.faqs]; return }
+      const query = this.faqSearchQuery.toLowerCase()
+      this.filteredFAQs = this.faqs.filter(faq => faq.question.toLowerCase().includes(query) || faq.answer.toLowerCase().includes(query))
+    },
+
+
+
+    // -----------------------------
+    // Login, Register, Reset Methods
+    // -----------------------------
+    async handleLogin() {
+      if (!this.loginEmail || !this.loginPassword) {
+        alert("Please enter email and password.")
         return
       }
-      
-      const query = this.faqSearchQuery.toLowerCase()
-      this.filteredFAQs = this.faqs.filter(faq => 
-        faq.question.toLowerCase().includes(query) || 
-        faq.answer.toLowerCase().includes(query)
-      )
-    },
-    handleLogin() {
-      // Handle login logic here
-      console.log('Logging in with:', this.loginEmail);
-      // After successful login:
-      this.showLoginModal = false;
-    },
-    handleResetPassword() {
-      // Handle reset password logic here
-      console.log('Reset password for:', this.resetEmail);
-      // After sending reset link:
-      this.showForgotPassword = false;
-      alert('Password reset link sent to your email');
-    },
-    handleRegister() {
-      // Handle registration logic here
-      if (this.registerPassword !== this.registerConfirmPassword) {
-        alert('Passwords do not match');
-        return;
+
+      try {
+        // Route admin login ONLY for the allowed admin account
+        const email = this.loginEmail.trim().toLowerCase()
+        const isAdmin = email === 'yishak@gmail.com'
+  const loginUrl = isAdmin ? '/api/login' : '/api/user/login'
+        const response = await fetch(loginUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          credentials: 'include', // Include cookies for session
+          body: JSON.stringify({ email, password: this.loginPassword })
+        })
+        const data = await response.json()
+        if (response.ok) {
+          const displayName = (data.admin?.name || data.user?.name || '')
+          alert((data.message ?? 'Login successful!') + (displayName ? ` Welcome ${displayName}` : ''))
+          this.showLoginModal = false
+          this.loginEmail = ''
+          this.loginPassword = ''
+          // Persist user session info for cart/order checks
+          try {
+            if (data.user) {
+              localStorage.setItem('user_token', data.token || '1')
+              localStorage.setItem('user_name', data.user.name || '')
+              localStorage.setItem('user_email', data.user.email || '')
+            } else if (data.admin) {
+              localStorage.setItem('admin_token', data.token || '1')
+              localStorage.setItem('admin_name', data.admin.name || '')
+              localStorage.setItem('admin_email', data.admin.email || '')
+            }
+          } catch (e) {}
+
+          // Check if there's a pending item to add to cart
+          if (this.pendingItem) {
+            const added = this.addPendingItem()
+            if (added) {
+              alert('Your artwork has been added to cart!')
+              // Open cart so the user can see the added item
+              try { this.toggleCart() } catch (_) {}
+            }
+          }
+
+          // If backend provided redirect_url, follow it
+          if (data.redirect_url) {
+            window.location.href = data.redirect_url
+            return
+          }
+          // Otherwise, if admin email used or admin returned, send to dashboard
+          if (isAdmin || data.admin) {
+            window.location.href = '/admin/dashboard'
+            return
+          }
+        } else {
+          alert(data.message || "Login failed. Check your credentials.")
+        }
+      } catch (err) {
+        console.error(err)
+        alert("An error occurred while logging in.")
       }
-      console.log('Registering:', this.registerName, this.registerEmail);
-      // After successful registration:
+    },
+
+async handleRegister(event) {
+  // Prevent default form submission if this is called from a <form>
+  if (event) event.preventDefault();
+
+  // Basic validation
+  if (!this.registerName || !this.registerEmail || !this.registerPassword || !this.registerConfirmPassword) {
+    alert("Please fill in all fields.");
+    return;
+  }
+
+  if (this.registerPassword !== this.registerConfirmPassword) {
+    alert("Passwords do not match.");
+    return;
+  }
+
+  try {
+    // Send POST request to backend
+  const response = await fetch('/api/user/register', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      credentials: 'include', // Include cookies for session
+      body: JSON.stringify({
+        name: this.registerName,
+        email: this.registerEmail,
+        password: this.registerPassword,
+        password_confirmation: this.registerConfirmPassword
+      })
+    });
+
+    const data = await response.json();
+
+    if (response.ok) {
+      alert("Registration successful! Please verify your email.");
       this.showRegister = false;
-      alert('Registration successful! Please login.');
+      this.verificationEmail = this.registerEmail
+      this.verificationPurpose = 'register'
+      this.showVerification = true
+      try {
+  const r = await fetch('/api/otp/request', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, credentials: 'include',
+          body: JSON.stringify({ email: this.verificationEmail, purpose: 'register' })
+        })
+        const d = await r.json()
+        if (r.ok) {
+          this.devCode = d.dev_code || ''
+          this.startOtpTimer(d.expires_in_seconds || 600)
+        }
+      } catch (e) {}
+
+      // Clear form fields
+      this.registerName = '';
+      this.registerEmail = '';
+      this.registerPassword = '';
+      this.registerConfirmPassword = '';
+
+      // Note: User needs to login after registration to add pending item
+    } else {
+      // Show first validation error from Laravel
+      if (data.errors) {
+        const firstError = Object.values(data.errors)[0][0];
+        alert(firstError);
+      } else {
+        alert(data.message || "Registration failed.");
+      }
     }
+  } catch (err) {
+    console.error(err);
+    alert("An error occurred during registration.");
+  }
+}
+
   }
 }
 </script>
@@ -873,12 +1079,24 @@ export default {
 }
 @media (max-width: 768px) {
   .datetime {
-    flex-direction: column;
+    flex-direction: row;
     gap: 0.5rem;
   }
   .sidebar {
-    width: 70%;
-  }
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 70%;
+  height: 100%;
+  background: white; /* Changed to solid white */
+  color: #222;
+  padding: 2rem 1.5rem;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 2px 0 10px rgba(0,0,0,0.1); /* Added subtle shadow for depth */
+}
 }
 /* Footer styles */
 .footer {

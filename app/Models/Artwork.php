@@ -8,6 +8,19 @@ class Artwork extends Model
 {
     use HasFactory;
 
+    protected $fillable = [
+        'title',
+        'description',
+        'category',
+        'subcategory',
+        'base_price',
+        'min_price',
+        'status',
+        'images',
+        'sizes',
+        'is_featured',
+    ];
+
     protected $casts = [
         'images' => 'array',
         'sizes' => 'array'

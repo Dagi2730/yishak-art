@@ -1,11 +1,9 @@
 import { createApp, h } from 'vue';
-import { createInertiaApp } from '@inertiajs/inertia-vue3';
+import { createInertiaApp } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap/dist/js/bootstrap.bundle.min.js';
-import { InertiaProgress } from '@inertiajs/progress';
-
-InertiaProgress.init();
+import { router } from '@inertiajs/vue3';
 
 createInertiaApp({
   resolve: name =>
